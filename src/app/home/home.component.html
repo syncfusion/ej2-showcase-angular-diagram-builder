@@ -7,46 +7,23 @@
     <div class='header navbar'>
         <div class="db-header-container">
             <div class="db-diagram-name-container">
-                <span id='diagramName' style="width:250px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" class="db-diagram-name"
-                    (click)='renameDiagram($event)'>Untitled Diagram</span>
+                <h1 id='diagramName' style="width:250px; overflow: hidden; font-weight: 400; height: 13px; text-overflow: ellipsis; white-space: nowrap;" class="db-diagram-name"
+                    (click)='renameDiagram($event)'>Untitled Diagram</h1>
                 <input id='diagramEditable' type="text" class="db-diagram-name" (keydown)='diagramNameKeyDown($event)' (focusout)='diagramNameChange($event)'
                 />
                 <span id='diagramreport' class="db-diagram-name db-save-text"></span>
             </div>
-            <div class='db-menu-container'>
-                <div class="db-menu-style">
-                    <button ejs-dropdownbutton id="btnFileMenu" cssClass='db-dropdown-menu' [items]='dropDownDataSources.fileMenuItems' content="File"
-                        (select)="menuClick($event)" (beforeItemRender)="beforeItemRender($event)" (beforeOpen)="arrangeMenuBeforeOpen($event)"
+           <div className="diagram-menu-control" style="margin-left: 10px;">
+                <div class="menu-control">
+                    <ejs-menu id="diagram-menu"
+                        cssClass='db-dropdown-menu'  
+                        content="File"
+                        [items]='dropDownDataSources.fileMenuItems'
+                        (select)="menuClick($event)"
+                        (beforeItemRender)="beforeItemRender($event)" 
+                        (beforeOpen)="arrangeMenuBeforeOpen($event)"
                         (beforeClose)="arrangeMenuBeforeClose($event)">
-                    </button>
-                </div>
-                <div class="db-menu-style">
-                    <button ejs-dropdownbutton id="btnEditMenu" #btnEditMenu cssClass='db-dropdown-menu' [items]='dropDownDataSources.editMenuItems'
-                        content="Edit" (select)="menuClick($event)" (beforeItemRender)="beforeItemRender($event)" (beforeOpen)="arrangeMenuBeforeOpen($event)"
-                        (beforeClose)="arrangeMenuBeforeClose($event)">
-                    </button>
-                </div>
-                <div class="db-menu-style">
-                    <button ejs-dropdownbutton id="btnViewMenu" cssClass='db-dropdown-menu' [items]='dropDownDataSources.viewMenuItems' content="View"
-                        (select)="menuClick($event)" (beforeItemRender)="beforeItemRender($event)" (beforeOpen)="arrangeMenuBeforeOpen($event)"
-                        (beforeClose)="arrangeMenuBeforeClose($event)">
-                    </button>
-                </div>
-                <div class="db-menu-style">
-                    <button ejs-dropdownbutton id="btnArrangeMenu" cssClass='db-dropdown-menu' target='.e-contextmenu-wrapper.arrangeMenu' content="Arrange"
-                        (beforeOpen)="arrangeMenuBeforeOpen($event)" (beforeItemRender)="beforeItemRender($event)" (beforeClose)="arrangeMenuBeforeClose($event)">
-                    </button>
-                </div>
-                <div class="db-menu-style">
-                    <button ejs-dropdownbutton id="btnWindowMenu" cssClass='db-dropdown-menu' [items]='dropDownDataSources.windowMenuItems' content="Window"
-                        (select)="menuClick($event)" (beforeItemRender)="beforeItemRender($event)" (beforeOpen)="arrangeMenuBeforeOpen($event)"
-                        (beforeClose)="arrangeMenuBeforeClose($event)">
-                    </button>
-                </div>
-                <div class="db-menu-style" style="display: none">
-                    <button ejs-dropdownbutton id="btnHelpMenu" cssClass='db-dropdown-menu' #btnHelpMenu [items]='dropDownDataSources.helpMenuItems'
-                        content="Help" (select)="menuClick($event)" (beforeOpen)="arrangeMenuBeforeOpen($event)" (beforeClose)="arrangeMenuBeforeClose($event)">
-                    </button>
+                    </ejs-menu>
                 </div>
             </div>
         </div>
@@ -334,7 +311,7 @@
                             </div>
                             <div class="row db-prop-row">
                                 <div class="col-xs-6 db-col-left">
-                                    <ejs-toolbar id='toolbarNodeInsert' (clicked)='toolbarInsertClick($event)' overflowMode='Scrollable' #toolbarEditor>
+                                    <ejs-toolbar id='toolbarNodeInsert' (clicked)='toolbarInsertClick($event)' overflowMode='MultiRow' #toolbarEditor>
                                         <e-items>
                                             <e-item prefixIcon="sf-icon-InsertLink tb-icons" tooltipText="Insert Link" cssClass="tb-item-start">
                                             </e-item>
@@ -432,7 +409,7 @@
                                         </ejs-dropdownlist>
                                     </div>
                                     <div class="col-xs-4 db-col-right">
-                                        <ejs-numerictextbox id="nodeStrokeWidth" min="0" step="0.5" [(value)]="selectedItem.nodeProperties.strokeWidth"></ejs-numerictextbox>
+                                        <ejs-numerictextbox id="nodeStrokeWidth" min="0" max="40" step="0.5" [(value)]="selectedItem.nodeProperties.strokeWidth"></ejs-numerictextbox>
                                     </div>
                                 </div>
                                 <div class="row db-prop-row">
@@ -504,7 +481,7 @@
                                 </ejs-dropdownlist>
                             </div>
                             <div class="col-xs-4 db-col-right">
-                                <ejs-numerictextbox min="0.5" step="0.5" [(value)]="selectedItem.connectorProperties.lineWidth"></ejs-numerictextbox>
+                                <ejs-numerictextbox min="0.5" step="0.5" max="20" [(value)]="selectedItem.connectorProperties.lineWidth"></ejs-numerictextbox>
                             </div>
                         </div>
                         <div class="row db-prop-row">
@@ -522,7 +499,7 @@
                                 </ejs-dropdownlist>
                             </div>
                             <div class="col-xs-4 db-col-right">
-                                <ejs-numerictextbox min="1" step="1" [(value)]="selectedItem.connectorProperties.sourceSize"></ejs-numerictextbox>
+                                <ejs-numerictextbox min="1" step="1" max="40" [(value)]="selectedItem.connectorProperties.sourceSize"></ejs-numerictextbox>
                             </div>
                         </div>
                         <div class="row db-prop-row">
@@ -540,7 +517,7 @@
                                 </ejs-dropdownlist>
                             </div>
                             <div class="col-xs-4 db-col-right">
-                                <ejs-numerictextbox min="1" step="1" [(value)]="selectedItem.connectorProperties.targetSize"></ejs-numerictextbox>
+                                <ejs-numerictextbox min="1" step="1" max="40" [(value)]="selectedItem.connectorProperties.targetSize"></ejs-numerictextbox>
                             </div>
                         </div>
                         <div class="row db-prop-row">
@@ -577,7 +554,7 @@
                                 </ejs-dropdownlist>
                             </div>
                             <div class="col-xs-4 db-col-right">
-                                <ejs-numerictextbox min="1" step="1" [(value)]="selectedItem.textProperties.fontSize"></ejs-numerictextbox>
+                                <ejs-numerictextbox min="1" step="1" max="50" [(value)]="selectedItem.textProperties.fontSize"></ejs-numerictextbox>
                             </div>
                         </div>
                         <div class="row db-prop-row">
@@ -600,7 +577,7 @@
                         </div>
                         <div class="row db-prop-row">
                             <div class="col-xs-6 db-col-left">
-                                <ejs-toolbar id='toolbarTextStyle' overflowMode='Scrollable' (clicked)="diagramPropertyBinding.toolbarTextStyleChange($event)">
+                                <ejs-toolbar id='toolbarTextStyle' overflowMode='MultiRow' (clicked)="diagramPropertyBinding.toolbarTextStyleChange($event)">
                                     <e-items>
                                         <e-item prefixIcon="sf-icon-Bold tb-icons" tooltipText="Bold" cssClass="tb-item-start">
                                         </e-item>
@@ -612,7 +589,7 @@
                                 </ejs-toolbar>
                             </div>
                             <div class="col-xs-6 db-col-right">
-                                <ejs-toolbar id='toolbarTextSubAlignment' overflowMode='Scrollable' (clicked)="diagramPropertyBinding.toolbarTextSubAlignChange($event)">
+                                <ejs-toolbar id='toolbarTextSubAlignment' overflowMode='MultiRow' (clicked)="diagramPropertyBinding.toolbarTextSubAlignChange($event)">
                                     <e-items>
                                         <e-item prefixIcon="sf-icon-ParaAlignLeft tb-icons" tooltipText="Align Text Left" cssClass="tb-item-start">
                                         </e-item>
@@ -625,24 +602,24 @@
                             </div>
                         </div>
                         <div class="row db-prop-row" id='toolbarTextAlignmentDiv'>
-                            <ejs-toolbar id='toolbarTextAlignment' overflowMode='Scrollable' (clicked)="diagramPropertyBinding.toolbarTextAlignChange($event)">
+                            <ejs-toolbar id='toolbarTextAlignment' overflowMode='MultiRow' (clicked)="diagramPropertyBinding.toolbarTextAlignChange($event)">
                                 <e-items>
-                                    <e-item prefixIcon="sf-icon-TextLeft tb-icons" tooltipText="Align Right" cssClass="tb-item-start">
+                                    <e-item prefixIcon="sf-icon-TextLeft tb-icons" tooltipText="Align Left" cssClass="tb-item-start">
                                     </e-item>
                                     <e-item prefixIcon="sf-icon-TextVerticalCenter tb-icons" tooltipText="Align Center" cssClass="tb-item-middle">
                                     </e-item>
-                                    <e-item prefixIcon="sf-icon-TextRight tb-icons" tooltipText="Align Left" cssClass="tb-item-middle">
+                                    <e-item prefixIcon="sf-icon-TextRight tb-icons" tooltipText="Align Right" cssClass="tb-item-middle">
                                     </e-item>
-                                    <e-item prefixIcon="sf-icon-TextTop tb-icons" tooltipText="Align Bottom" cssClass="tb-item-middle">
+                                    <e-item prefixIcon="sf-icon-TextTop tb-icons" tooltipText="Align Top" cssClass="tb-item-middle">
                                     </e-item>
                                     <e-item prefixIcon="sf-icon-TextHorizontalCenter tb-icons" tooltipText="Align Middle" cssClass="tb-item-middle">
                                     </e-item>
-                                    <e-item prefixIcon="sf-icon-TextBottom tb-icons" tooltipText="Align Top" cssClass="tb-item-end">
+                                    <e-item prefixIcon="sf-icon-TextBottom tb-icons" tooltipText="Align Bottom" cssClass="tb-item-end">
                                     </e-item>
                                 </e-items>
                             </ejs-toolbar>
                         </div>
-                        <div class="row db-prop-row">
+                        <div class="row db-prop-row" id="textOpacityProp">
                             <div class="col-xs-2 db-col-right db-prop-text-style" style="padding-top: 6px">
                                 <span class="db-prop-text-style">Opacity</span>
                             </div>
@@ -761,7 +738,7 @@
                     </div>
                     <div class="row db-prop-row">
                         <div class="col-xs-6 db-col-left">
-                            <ejs-toolbar overflowMode='Scrollable' (clicked)="mindmapPropertyBinding.mindmapTextStyleChange($event)">
+                            <ejs-toolbar #mindmapTextStyleToolbar id="mindmapTextStyleToolbar" overflowMode='MultiRow' (clicked)="mindmapPropertyBinding.mindmapTextStyleChange($event)">
                                 <e-items>
                                     <e-item prefixIcon="sf-icon-Bold tb-icons" tooltipText="Bold" cssClass="tb-item-start">
                                     </e-item>
@@ -821,14 +798,14 @@
                     </div>
                     <div class="row">
                         <div class="col-xs-6 db-col-left">
-                            <ejs-numerictextbox id="orgHorizontalSpacing" min="25" step="1" format="n0" value="50" (change)='orgChartPropertyBinding.orgChartSpacingChange($event)'></ejs-numerictextbox>
+                            <ejs-numerictextbox id="orgHorizontalSpacing" min="25" max="300" step="1" format="n0" value="50" (change)='orgChartPropertyBinding.orgChartSpacingChange($event)'></ejs-numerictextbox>
                         </div>
                         <div class="col-xs-6 db-col-right">
-                            <ejs-numerictextbox id="orgVerticalSpacing" min="25" step="1" format="n0" value="50" (change)='orgChartPropertyBinding.orgChartSpacingChange($event)'></ejs-numerictextbox>
+                            <ejs-numerictextbox id="orgVerticalSpacing" min="25" max="300" step="1" format="n0" value="50" (change)='orgChartPropertyBinding.orgChartSpacingChange($event)'></ejs-numerictextbox>
                         </div>
                     </div>
                     <div class="row db-prop-row">
-                        <ejs-toolbar id='orgChartAlignment' overflowMode='Scrollable' (clicked)="orgChartPropertyBinding.orgChartAligmentChange($event)">
+                        <ejs-toolbar id='orgChartAlignment' overflowMode='MultiRow' (clicked)="orgChartPropertyBinding.orgChartAligmentChange($event)">
                             <e-items>
                                 <e-item prefixIcon="sf-icon-TextLeft tb-icons" tooltipText="Align Left" cssClass="tb-item-start">
                                 </e-item>
@@ -926,16 +903,6 @@
                     </div>
                     <div class="row db-dialog-child-prop-row">
                         <ejs-dropdownlist id="exportFormat" [(value)]="selectedItem.exportSettings.format" [dataSource]='dropDownDataSources.fileFormats'
-                            [fields]='dropdownListFields'>
-                        </ejs-dropdownlist>
-                    </div>
-                </div>
-                <div class="col-xs-6 db-col-right">
-                    <div class="row">
-                        Region
-                    </div>
-                    <div class="row db-dialog-child-prop-row">
-                        <ejs-dropdownlist id="exportRegion" [(value)]="selectedItem.exportSettings.region" [dataSource]='dropDownDataSources.diagramRegions'
                             [fields]='dropdownListFields'>
                         </ejs-dropdownlist>
                     </div>
@@ -1066,9 +1033,8 @@
                                     <u>Browse</u>
                                 </a>
                             </span>
-                            <ejs-uploader #defaultupload id='defaultfileupload' [asyncSettings]='path' (success)='onUploadSuccess($event)' (failure)='onUploadFailure($event)'
-                                (progress)='onUploadFileSelected($event)' [allowedExtensions]='selectedItem.orgDataSettings.extensionType'>
-                            </ejs-uploader>
+                            <ejs-uploader #defaultupload id='defaultfileupload' [asyncSettings]='path' (success)='onUploadSuccess($event)'
+                                [allowedExtensions]='selectedItem.orgDataSettings.extensionType'>  </ejs-uploader>
                         </div>
                     </div>
                 </div>
@@ -1083,7 +1049,7 @@
                         </div>
                         <div class="row db-dialog-child-prop-row">
                             <ejs-dropdownlist id="employeeId" (change)='orgChartPropertyBinding.orgDropDownChange($event)' [dataSource]='selectedItem.orgDataSettings.dataSourceColumns'
-                                [fields]='dropdownListFields'>
+                                [fields]='dropdownListFields' style="height: 35px">
                             </ejs-dropdownlist>
                         </div>
                     </div>

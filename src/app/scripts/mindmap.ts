@@ -10,6 +10,7 @@ import {
 import { SelectorViewModel } from './selector';
 import { CommonKeyboardCommands } from './commoncommands';
 import { DropDownList } from '@syncfusion/ej2-dropdowns';
+import { PageCreation, PageOptions } from './pages';
 
 export class MindMap {
 
@@ -40,7 +41,7 @@ export class MindMap {
             },
             {
                 gesture: { key: Keys.Delete }, canExecute: this.canExecute,
-                execute: this.removeChild.bind(this), name: 'deleteChid'
+                execute: this.removeChild.bind(this), name: 'deleteChild'
             },
             {
                 gesture: { key: Keys.Down }, canExecute: this.canExecute,
@@ -68,7 +69,7 @@ export class MindMap {
             },
             {
                 gesture: { key: Keys.F1 }, canExecute: this.canExecute,
-                execute: MindMapUtilityMethods.onHideNodeClick.bind(MindMapUtilityMethods), name: 'showShortCut'
+                execute: MindMapUtilityMethods.toggleShortcutVisibility.bind(MindMapUtilityMethods), name: 'showShortCut'
             },
             {
                 gesture: { key: Keys.Z, keyModifiers: KeyModifiers.Control }, canExecute: this.canExecute,
@@ -123,11 +124,11 @@ export class MindMap {
     }
 
     private addChild(args: { [key: string]: Object }): void {
-        MindMapUtilityMethods.addNode('Left');
+        MindMapUtilityMethods.addNode('Right');
     }
 
     private addRightChild(args: { [key: string]: Object }): void {
-        MindMapUtilityMethods.addNode('Right');
+        MindMapUtilityMethods.addNode('Left');
     }
 
     private addSibilingChildTop(): void {
@@ -198,16 +199,18 @@ export class MindMap {
         let diagram: Diagram = this.selectedItem.selectedDiagram;
         if (diagram.selectedItems.nodes.length > 0) {
             let node: Node = diagram.selectedItems.nodes[0] as Node;
-            let orientation: string = (node.addInfo as { [key: string]: Object }).orientation.toString();
-            let connector: Connector = MindMapUtilityMethods.getConnector(diagram.connectors, node.inEdges[0]);
-            let parentNode: Node = MindMapUtilityMethods.getNode(diagram.nodes, connector.sourceID);
-            for (let i: number = 0; i < parentNode.outEdges.length; i++) {
-                connector = MindMapUtilityMethods.getConnector(diagram.connectors, parentNode.outEdges[i]);
-                let childNode: Node = MindMapUtilityMethods.getNode(diagram.nodes, connector.targetID);
-                if (childNode) {
-                    let childOrientation: string = (childNode.addInfo as { [key: string]: Object }).orientation.toString();
-                    if (orientation === childOrientation) {
-                        sameLevelNodes.push(childNode);
+            if ((node.addInfo as { [key: string]: Object }).orientation) {
+                let orientation: string = (node.addInfo as { [key: string]: Object }).orientation.toString();
+                let connector: Connector = MindMapUtilityMethods.getConnector(diagram.connectors, node.inEdges[0]);
+                let parentNode: Node = MindMapUtilityMethods.getNode(diagram.nodes, connector.sourceID);
+                for (let i: number = 0; i < parentNode.outEdges.length; i++) {
+                    connector = MindMapUtilityMethods.getConnector(diagram.connectors, parentNode.outEdges[i]);
+                    let childNode: Node = MindMapUtilityMethods.getNode(diagram.nodes, connector.targetID);
+                    if (childNode) {
+                        let childOrientation: string = (childNode.addInfo as { [key: string]: Object }).orientation.toString();
+                        if (orientation === childOrientation) {
+                            sameLevelNodes.push(childNode);
+                        }
                     }
                 }
             }
@@ -288,6 +291,7 @@ export class MindMap {
             diagram.clear();
             diagram.constraints = diagram.constraints & ~DiagramConstraints.UndoRedo;
             let rootNode: NodeModel = MindMapUtilityMethods.createEmptyMindMap();
+            this.selectedItem.utilityMethods.updatePages(this.selectedItem,'MindMap');
             diagram.layout = {
                 horizontalSpacing: 100,
                 verticalSpacing: 50,
@@ -295,7 +299,7 @@ export class MindMap {
                 getBranch: (node: Node): string => {
                     if (node.addInfo) {
                         let addInfo: { [key: string]: Object } = node.addInfo as { [key: string]: Object };
-                        return addInfo.orientation.toString();
+                        return addInfo.orientation ? addInfo.orientation.toString() : '';
                     }
                     return 'Left';
                 },
@@ -307,7 +311,7 @@ export class MindMap {
             //diagram.tool = DiagramTools.SingleSelect | DiagramTools.ZoomPan;
             diagram.snapSettings.constraints = diagram.snapSettings.constraints & ~SnapConstraints.ShowLines;
             diagram.constraints = diagram.constraints | DiagramConstraints.UndoRedo;
-            diagram.tool = DiagramTools.SingleSelect | DiagramTools.ZoomPan;
+            diagram.tool = DiagramTools.SingleSelect;
             diagram.dataBind();
             this.selectedItem.utilityMethods.bindMindMapProperties(rootNode, this.selectedItem);
         } else {
@@ -315,14 +319,16 @@ export class MindMap {
         }
         diagram.contextMenuSettings.show = false;
         diagram.dataBind();
+        this.selectedItem.utilityMethods.createShortCutDiv();
     }
     public updateMindMap(): void {
         let diagram: Diagram = this.selectedItem.selectedDiagram;
         diagram.layout = {
+            type:'MindMap',
             getBranch: (node: Node): string => {
                 if (node.addInfo) {
                     let addInfo: { [key: string]: Object } = node.addInfo as { [key: string]: Object };
-                    return addInfo.orientation.toString();
+                    return addInfo.orientation ? addInfo.orientation.toString() : '';
                 }
                 return 'Left';
             },
@@ -330,7 +336,7 @@ export class MindMap {
         diagram.pageSettings = { width: null, height: null };
         diagram.selectedItems = { userHandles: MindMapUtilityMethods.handle, constraints: SelectorConstraints.UserHandle };
         diagram.commandManager = this.getCommandSettings();
-        diagram.tool = DiagramTools.SingleSelect | DiagramTools.ZoomPan;
+        diagram.tool = DiagramTools.SingleSelect;
     }
     public getShortCutKeys(shortcutKeys: { [key: string]: Object }[]): ShapeAnnotationModel[] {
         let annotations: ShapeAnnotationModel[] = [];
@@ -441,32 +447,22 @@ export abstract class MindMapUtilityMethods {
     public static createEmptyMindMap(): NodeModel {
         let node: NodeModel = {
             id: 'rootNode', width: 150, minHeight: 50,
-            annotations: [{ content: 'MindMap', style: { color: '#000000' } }],
+            annotations: [{ content: 'MindMap', style: { color: '#000000', fontFamily:'Arial', fontSize:12  } }],
             shape: { type: 'Basic', shape: 'Rectangle', cornerRadius: 5 },
             ports: [{ id: 'leftPort', offset: { x: 0, y: 0.5 } }, { id: 'rightPort', offset: { x: 1, y: 0.5 } }],
             addInfo: { level: 0 }, style: { fill: '#D0ECFF', strokeColor: '#80BFEA', strokeWidth: 1 },
             constraints: NodeConstraints.Default & ~NodeConstraints.Delete
         };
         this.selectedItem.selectedDiagram.add(node);
-        let node1: NodeModel = {
-            id: 'textNode', width: 400, height: 280, offsetX: this.selectedItem.selectedDiagram.scrollSettings.viewPortWidth - 200, offsetY: 140,
-            shape: { type: 'HTML', content: this.getShortCutString() }, style: { strokeWidth: 0 },
-            excludeFromLayout: true,
-            constraints: NodeConstraints.Default & ~NodeConstraints.Delete
-        };
-        this.selectedItem.selectedDiagram.add(node1);
-        (document.getElementById('diagram').querySelector('#closeIconDiv') as HTMLElement).onclick = this.onHideNodeClick.bind(this);
         return node;
     }
 
-    public static onHideNodeClick(): void {
-        let node1: NodeModel = MindMapUtilityMethods.getNode(this.selectedItem.selectedDiagram.nodes, 'textNode');
-        node1.visible = !node1.visible;
-        this.selectedItem.selectedDiagram.dataBind();
+    public static toggleShortcutVisibility() {
+        this.selectedItem.utilityMethods.toggleShortcutVisibility();
     }
 
     public static getShortCutString(): string {
-        return '<div style="width: 400px; height: 280px; padding: 10px; background-color: #FFF7B5; border: 1px solid #FFF7B5">' +
+        return '<div style="width: 400px; height: 300px; padding: 10px; background-color: #FFF7B5; border: 1px solid #FFF7B5">' +
             '<div id="closeIconDiv" style="float: right; width: 22px; height: 22px; border: 1px solid #FFF7B5">' +
             '<span class="sf-icon-Close" style="font-size:14px;cursor:pointer;"></span>' +
             '</div>' +
@@ -540,6 +536,14 @@ export abstract class MindMapUtilityMethods {
             '<div>' +
             '<ul>' +
             '<li>' +
+            '<span class="db-html-font-medium">Spacebar : </span>' +
+            '<span class="db-html-font-normal">Expand/Collapse a shape</span>' +
+            '</li>' +
+            '</ul>' +
+            '</div>' +
+            '<div>' +
+            '<ul>' +
+            '<li>' +
             '<span class="db-html-font-medium">F1 : </span>' +
             '<span class="db-html-font-normal">Show/Hide shortcut Key</span>' +
             '</li>' +
@@ -559,7 +563,7 @@ export abstract class MindMapUtilityMethods {
                 content: ''
             };
             node = {
-                minWidth: 100, maxWidth: 100, minHeight: 20, shape: { type: 'Basic', shape: 'Rectangle' },
+                minWidth: 100, maxWidth: 100, minHeight: 20, height: 20,  shape: { type: 'Basic', shape: 'Rectangle' },
                 annotations: [annotations], style: { fill: '#000000', strokeColor: '#000000' },
                 addInfo: { level: (addInfo.level as number) + 1 },
                 offsetX: 200, offsetY: 200
@@ -567,7 +571,7 @@ export abstract class MindMapUtilityMethods {
             connector = { type: 'Bezier', style: { strokeWidth: 3 } };
         } else {
             node = {
-                minWidth: 100, maxWidth: 100, minHeight: 50, shape: { type: 'Basic', shape: 'Rectangle' },
+                minWidth: 100, maxWidth: 100, minHeight: 20, height:50, shape: { type: 'Basic', shape: 'Rectangle' },
                 annotations: [{ content: '' }],
                 style: { fill: '#000000', strokeColor: '#000000' },
                 addInfo: { level: (addInfo.level as number) + 1 },
@@ -581,7 +585,7 @@ export abstract class MindMapUtilityMethods {
                 connector = { type: 'Bezier', style: { strokeColor: '#000000' } };
             }
         }
-        if (addInfo.level < 1) {
+        if ((addInfo.level as number) < 1) {
             node.style.fill = this.selectedItem.utilityMethods.fillColorCode[this.lastFillIndex];
             node.style.strokeColor = this.selectedItem.utilityMethods.borderColorCode[this.lastFillIndex];;
             if (this.lastFillIndex + 1 >= this.selectedItem.utilityMethods.fillColorCode.length) {

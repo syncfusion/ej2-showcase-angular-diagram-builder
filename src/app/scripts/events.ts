@@ -104,6 +104,7 @@ export class DiagramClientSideEvents {
             }
         }
         let selectItem1: SelectorModel = this.selectedItem.selectedDiagram.selectedItems;
+        let bindNode;
         if (showNodePanel) {
             nodeContainer.style.display = '';
             nodeContainer.classList.add('multiple');
@@ -111,6 +112,13 @@ export class DiagramClientSideEvents {
                 nodeContainer.classList.add('connector');
             }
             this.selectedItem.utilityMethods.bindNodeProperties(selectItem1.nodes[0], this.selectedItem);
+            if (selectItem1.nodes && selectItem1.nodes.length > 0) {
+                bindNode = selectItem1.nodes.find(node=>node.annotations && node.annotations.length > 0);
+                if (bindNode) {
+                    this.selectedItem.utilityMethods.bindTextProperties(bindNode.annotations[0].style, this.selectedItem);
+                    this.selectedItem.utilityMethods.updateHorVertAlign(bindNode.annotations[0].horizontalAlignment, bindNode.annotations[0].verticalAlignment);
+                }
+            }
         }
         if (showConnectorPanel && !showNodePanel) {
             document.getElementById('connectorPropertyContainer').style.display = '';
@@ -129,6 +137,7 @@ export class DiagramClientSideEvents {
                     //this.selectedItem.utilityMethods.bindTextProperties(selectItem1.connectors[0].annotations[0].style, this.selectedItem);
                 } else {
                     this.ddlTextPosition.dataSource = this.selectedItem.textProperties.getNodeTextPositions();
+                    this.ddlTextPosition.value = this.ddlTextPosition.value || this.selectedItem.utilityMethods.getPosition(bindNode.annotations[0].offset)
                     //this.selectedItem.utilityMethods.bindTextProperties(selectItem1.connectors[0].annotations[0].style, this.selectedItem);
                 }
                 this.ddlTextPosition.dataBind();
@@ -152,6 +161,10 @@ export class DiagramClientSideEvents {
             document.getElementById('toolbarTextAlignmentDiv').style.display = 'none';
             document.getElementById('textPositionDiv').style.display = 'none';
             document.getElementById('textColorDiv').className = 'col-xs-6 db-col-left';
+            const opacitySlider: any = document.getElementById('textOpacityProp');
+            if (opacitySlider) {
+                opacitySlider.style.visibility = 'hidden';
+            }
             this.selectedItem.utilityMethods.bindTextProperties(object.style, this.selectedItem);
         } else if (object.annotations.length > 0 && object.annotations[0].content) {
             document.getElementById('textPropertyContainer').style.display = '';
@@ -159,14 +172,16 @@ export class DiagramClientSideEvents {
             document.getElementById('toolbarTextAlignmentDiv').style.display = '';
             document.getElementById('textPositionDiv').style.display = '';
             document.getElementById('textColorDiv').className = 'col-xs-6 db-col-right';
+            const opacitySlider: any = document.getElementById('textOpacityProp');
+            if (opacitySlider) {
+                opacitySlider.style.visibility = 'visible';
+            }
             this.selectedItem.utilityMethods.bindTextProperties(object.annotations[0].style, this.selectedItem);
             this.selectedItem.utilityMethods.updateHorVertAlign(object.annotations[0].horizontalAlignment, object.annotations[0].verticalAlignment);
             if (object.annotations[0] instanceof ShapeAnnotation) {
                 annotation = object.annotations[0] as ShapeAnnotation;
                 this.ddlTextPosition.dataSource = this.selectedItem.textProperties.getNodeTextPositions();
-                this.ddlTextPosition.value = this.selectedItem.textProperties.textPosition = null;
-                this.ddlTextPosition.dataBind();
-                this.ddlTextPosition.value = this.selectedItem.textProperties.textPosition = this.selectedItem.utilityMethods.getPosition(annotation.offset);
+                this.ddlTextPosition.value = this.selectedItem.utilityMethods.getPosition(annotation.offset);
                 this.ddlTextPosition.dataBind();
             } else if (object.annotations[0] instanceof PathAnnotation) {
                 annotation = object.annotations[0] as PathAnnotation;
@@ -193,6 +208,8 @@ export class DiagramClientSideEvents {
         this.selectedItem.preventPropertyChange = true;
         this.selectedItem.nodeProperties.width = (Math.round(args.newValue.width * 100) / 100);
         this.selectedItem.nodeProperties.height = (Math.round(args.newValue.height * 100) / 100);
+        this.selectedItem.nodeProperties.offsetX = (Math.round(args.source.offsetX * 100) / 100);
+        this.selectedItem.nodeProperties.offsetY = (Math.round(args.source.offsetY * 100) / 100);
         if (args.state === 'Completed') {
             this.selectedItem.isModified = true;
             this.selectedItem.preventPropertyChange = false;
@@ -365,12 +382,12 @@ export class DiagramPropertyBinding {
             let target: HTMLElement = args.event.target as HTMLElement;
             let diagram: Diagram = this.selectedItem.selectedDiagram;
             switch (target.id) {
-                case 'pagePortrait':
+                case 'e-radio_1':
                     this.selectedItem.pageSettings.isPortrait = true;
                     this.selectedItem.pageSettings.isLandscape = false;
                     diagram.pageSettings.orientation = 'Portrait';
                     break;
-                case 'pageLandscape':
+                case 'e-radio_2':
                     this.selectedItem.pageSettings.isPortrait = false;
                     this.selectedItem.pageSettings.isLandscape = true;
                     diagram.pageSettings.orientation = 'Landscape';
@@ -410,6 +427,8 @@ export class DiagramPropertyBinding {
 
     public toolbarTextAlignChange(args: ToolbarClickEventArgs): void {
         let propertyName: string = args.item.tooltipText.replace('Align ', '');
+        const flipMap = { Left: 'Right', Right: 'Left', Top: 'Bottom', Bottom: 'Top' };
+        propertyName = flipMap[propertyName] || propertyName;
         this.textPropertyChange(propertyName, propertyName);
     }
 
@@ -521,16 +540,20 @@ export class MindMapPropertyBinding {
                     let annotation: TextStyleModel = node.annotations[0].style;
                     let addInfo: { [key: string]: Object } = node.addInfo as { [key: string]: Object };
                     let levelType: string = this.selectedItem.mindmapSettings.levelType;
+                    const mindmapTextStyleToolbar = (document.getElementById('mindmapTextStyleToolbar') as any).ej2_instances[0];
                     if ('Level' + addInfo.level === levelType || addInfo.level === levelType) {
                         switch (propertyName) {
                             case 'bold':
                                 annotation.bold = !annotation.bold;
+                                mindmapTextStyleToolbar.items[0].cssClass = annotation.bold ? 'tb-item-start tb-item-selected' : 'tb-item-start';
                                 break;
                             case 'italic':
                                 annotation.italic = !annotation.italic;
+                                mindmapTextStyleToolbar.items[1].cssClass = annotation.italic ? 'tb-item-middle tb-item-selected' : 'tb-item-middle';
                                 break;
                             case 'underline':
                                 annotation.textDecoration = annotation.textDecoration === 'None' || !annotation.textDecoration ? 'Underline' : 'None';
+                                mindmapTextStyleToolbar.items[2].cssClass = annotation.textDecoration === 'Underline' ? 'tb-item-end tb-item-selected' : 'tb-item-end';
                                 break;
                         }
                     }
@@ -549,13 +572,12 @@ export class MindMapPropertyBinding {
             let node: Node = this.selectedItem.selectedDiagram.nodes[i] as Node;
             if (node.id !== 'textNode') {
                 if (target.className === 'mindmap-pattern-style mindmap-pattern1') {
-                    if (node.id === 'rootNode') {
-                        node.height = 50;
-                    } else {
-                        node.height = 20;
-                    }
+                    node.height = node.id === 'rootNode' ? 50 : 20;
                 } else {
                     node.height = 50;
+                }
+                if (node.id !== 'rootNode') {
+                    (this.selectedItem as any).childNodeHeight = node.height;
                 }
             }
             this.selectedItem.selectedDiagram.dataBind();
@@ -624,10 +646,10 @@ export class OrgChartPropertyBinding {
     public orgChartSpacingChange(args: NumericChangeEventArgs): void {
         if (args.event) {
             let target: HTMLInputElement = args.event.target as HTMLInputElement;
-            if (target.tagName.toLowerCase() === 'span') {
-                target = target.parentElement.children[0] as HTMLInputElement;
+            if (target.tagName.toLowerCase() === 'span' || target.tagName.toLowerCase() === 'input') {
+                target = target.parentElement.children[1] as HTMLInputElement;
             }
-            if (target.id === 'orgHorizontalSpacing') {
+            if (target.name === 'orgHorizontalSpacing') {
                 this.selectedItem.selectedDiagram.layout.horizontalSpacing = args.value;
             } else {
                 this.selectedItem.selectedDiagram.layout.verticalSpacing = args.value;

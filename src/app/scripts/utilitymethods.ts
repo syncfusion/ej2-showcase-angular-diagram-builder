@@ -4,7 +4,11 @@
 
 import {
     NodeModel, NodeConstraints, PointModel, ConnectorModel, LinearGradient,
-    Diagram, ConnectorConstraints, Node, TextStyle, TextStyleModel, SelectorConstraints, TextAlign, HorizontalAlignment, VerticalAlignment, Connector, ShapeAnnotationModel
+    Diagram, ConnectorConstraints, Node, TextStyle, TextStyleModel, SelectorConstraints, TextAlign, HorizontalAlignment, VerticalAlignment, Connector, ShapeAnnotationModel,
+    SelectorModel,
+    SnapSettingsModel,
+    SnapConstraints,
+    DiagramConstraints
 } from '@syncfusion/ej2-diagrams';
 import { SelectorViewModel } from './selector';
 import { Dialog } from '@syncfusion/ej2-angular-popups';
@@ -12,7 +16,7 @@ import { MindMapUtilityMethods, MindMap } from './mindmap';
 import { OrgChartUtilityMethods, OrgChartData } from './orgchart';
 import { Ajax } from '@syncfusion/ej2-base';
 import { Toolbar, ContextMenu, MenuItemModel } from '@syncfusion/ej2-angular-navigations';
-import { PageCreation } from './pages';
+import { PageCreation, PageOptions } from './pages';
 import { CommonKeyboardCommands } from './commoncommands';
 
 
@@ -79,6 +83,12 @@ export class UtilityMethods {
             selectedItem.mindmapSettings.fontSize = annotation.fontSize;
             selectedItem.mindmapSettings.textOpacity = (annotation.opacity || 1) * 100;
             selectedItem.mindmapSettings.textOpacityText = (selectedItem.mindmapSettings.textOpacity || '100') + '%';
+
+            //Bind text style toolbar with mindmap.
+            let mindmapTextStyleToolbar = (document.getElementById('mindmapTextStyleToolbar') as any).ej2_instances[0];
+            mindmapTextStyleToolbar.items[0].cssClass = annotation.bold ? 'tb-item-start tb-item-selected' : 'tb-item-start';
+            mindmapTextStyleToolbar.items[1].cssClass = annotation.italic ? 'tb-item-middle tb-item-selected' : 'tb-item-middle';
+            mindmapTextStyleToolbar.items[2].cssClass = annotation.textDecoration === 'Underline' ? 'tb-item-end tb-item-selected' : 'tb-item-end';
         }
         selectedItem.preventPropertyChange = false;
     }
@@ -387,6 +397,20 @@ export class UtilityMethods {
         };
     }
 
+    public selectedItemSettings: SelectorModel = { constraints: SelectorConstraints.All & ~SelectorConstraints.ToolTip };
+
+    public snapSettings: SnapSettingsModel = {
+        horizontalGridlines: {
+            lineIntervals: [1, 9, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75],
+            lineColor: '#EEEEEE'
+        },
+        verticalGridlines: {
+            lineIntervals: [1, 9, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75, 0.25, 9.75],
+            lineColor: '#EEEEEE'
+        },
+        constraints: (SnapConstraints.All & ~SnapConstraints.SnapToLines)
+    };
+
     public generateDiagram(selectedItem: SelectorViewModel, evt: MouseEvent): void {
         let diagramContainer: HTMLElement = document.getElementsByClassName('diagrambuilder-container')[0] as HTMLElement;
         let target: HTMLDivElement = evt.target as HTMLDivElement;
@@ -436,7 +460,12 @@ export class UtilityMethods {
             diagramContainer.classList.add('custom-diagram');
         } else if (target.id.startsWith('flowchart')) {
             if (target.id === 'flowchart_child0') {
+                this.hideShortcutVisibility();
+                selectedItem.selectedDiagram.snapSettings = this.snapSettings;
+                selectedItem.selectedDiagram.selectedItems = this.selectedItemSettings;
+                selectedItem.selectedDiagram.selectedItems.userHandles = [];
                 selectedItem.selectedDiagram.clear();
+                this.updatePalette(selectedItem.selectedDiagram);
             } else if (target.id === 'flowchart_child1') {
                 this.readTextFile('./assets/dbstyle/flowchart_Images/CreditCardFlow.json', selectedItem);
             } else if (target.id === 'flowchart_child2') {
@@ -459,11 +488,11 @@ export class UtilityMethods {
     }
 
     private hideMenuItems(): void {
-        let btnWindow: any = document.getElementById('btnWindowMenu');
-        btnWindow.ej2_instances[0].items[1].iconCss = '';
+        let btnWindow: any = (document.getElementById('diagram-menu') as any).ej2_instances[0].items[4];
+        btnWindow.items[1].iconCss = '';
 
-        let btnView: any = document.getElementById('btnViewMenu');
-        btnView.ej2_instances[0].items[7].iconCss = '';
+        let btnView: any = (document.getElementById('diagram-menu') as any).ej2_instances[0].items[2]
+        btnView.items[7].iconCss = '';
     }
     public currentDiagramVisibility(diagramname: string, selectedItem: SelectorViewModel): void {
         if (diagramname === 'mindmap-diagram' || diagramname === 'orgchart-diagram') {
@@ -517,9 +546,9 @@ export class UtilityMethods {
             if (selectedItems[0] instanceof Node) {
                 if ((selectedItems[0] as Node).children) {
                     if ((selectedItems[0] as Node).children.length > 2) {
-                        toolbarContainer.className = toolbarContainer.className + ' db-select db-double db-multiple db-node db-group';
+                        toolbarContainer.className = toolbarContainer.className + ' db-select db-multiple db-node db-group';
                     } else {
-                        toolbarContainer.className = toolbarContainer.className + ' db-select db-double db-node db-group';
+                        toolbarContainer.className = toolbarContainer.className + ' db-select db-node db-group';
                     }
                 } else {
                     toolbarContainer.className = toolbarContainer.className + ' db-select db-node';
@@ -584,11 +613,46 @@ export class UtilityMethods {
                     return true;
                 }
             }
-            if (selectedItem.diagramType !== 'GeneralDiagram') {
-                if (itemText === 'Themes' || itemText === 'Paste' || itemText === 'Show Rulers' || itemText === 'Show Guides'
-                    || itemText === 'Show Grid' || itemText === 'Snap To Grid' || itemText === 'Show Stencil') {
+            if (itemText ==='Align Objects'|| itemText === 'Distribute Objects'|| itemText === 'Match Size'|| itemText === 'Group') {
+                if (selectedItems.length < 2) {
                     return true;
                 }
+            }
+            if (itemText ==='Bring To Front'|| itemText === 'Send To Back'|| itemText === 'Bring Forward'|| itemText === 'Send Backward') {
+                if (selectedItems.length !== 1) {
+                    return true;
+                }
+            }
+            if (itemText ==='Lock'|| itemText === 'Unlock') {
+                if (selectedItems.length < 1) {
+                    return true;
+                } else {
+                    if (itemText === 'Lock') {
+                        for (let i = 0; i < selectedItems.length; i++) {
+                            if ((selectedItems[i] as any).constraints !== NodeConstraints.Default) {
+                                return true;
+                            }
+                        }
+                    } else {
+                        for (let i = 0; i < selectedItems.length; i++) {
+                            if ((selectedItems[i] as any).constraints === NodeConstraints.Default) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+            if (itemText === 'Ungroup') {
+                if (selectedItems.length !== 1 || !(selectedItems[0] instanceof Node) || !selectedItems[0].children || selectedItems[0].children.length === 0) {
+                    return true;
+                }
+            }
+            if (selectedItem.diagramType !== 'GeneralDiagram') {
+                if (itemText === 'Themes' || itemText ==='Paste'|| itemText === 'Show Rulers'|| itemText === 'Show Guides'|| itemText === 'Show Grid'
+                    || itemText === 'Snap To Grid'|| itemText === 'Show Stencil'|| itemText ==='Align Objects'|| itemText === 'Distribute Objects'|| itemText === 'Match Size'|| itemText === 'Group'
+                    || itemText === 'Bring To Front'|| itemText === 'Send To Back'|| itemText === 'Bring Forward'|| itemText === 'Send Backward'|| itemText ==='Lock'|| itemText === 'Unlock'|| itemText ==='Ungroup') {
+                    return true;
+                } 
             }
         }
         return false;
@@ -758,6 +822,7 @@ export class UtilityMethods {
 
 
     public updateLayout(selectedItem: SelectorViewModel, bindBindingFields?: boolean, imageField?: boolean): void {
+        selectedItem.selectedDiagram.constraints = selectedItem.selectedDiagram.constraints &= ~DiagramConstraints.UndoRedo;
         for (let i: number = 0; i < selectedItem.selectedDiagram.nodes.length; i++) {
             let node: Node = selectedItem.selectedDiagram.nodes[i] as Node;
             if (node.id !== 'textNode') {
@@ -772,7 +837,7 @@ export class UtilityMethods {
 
                 for (let i: number = 0; i < keys.length; i++) {
                     let keyValue: any = nodeInfo[keys[i]];
-                    if (keyValue.type === 'bindingField') {
+                    if (keyValue && keyValue.type === 'bindingField') {
                         if (keyValue.checked) {
                             if (bindBindingFields) {
                                 bindingFields.push(keys[i]);
@@ -786,24 +851,25 @@ export class UtilityMethods {
                 selectedItem.selectedDiagram.removeLabels(node, node.annotations);
                 propName = 'Image URL';
                 if (!imageField) {
-                    node.minWidth = 150; node.minHeight = 50; node.maxHeight = 50;
+                    node.minWidth = 150; node.minHeight = 50;
                     selectedItem.selectedDiagram.dataBind();
                     node.shape = { type: 'Basic', shape: 'Rectangle', cornerRadius: 5 };
                     selectedItem.selectedDiagram.dataBind();
                 } else if (imageField) {
-                    node.minWidth = 300; node.minHeight = 100; node.maxHeight = 100;
+                    node.minWidth = 300; node.minHeight = 100;
                     selectedItem.selectedDiagram.dataBind();
                     node.shape = {
                         type: 'Image', source: nodeInfo[propName] && nodeInfo[propName].value ? nodeInfo[propName].value.toString() : './assets/dbstyle/orgchart_images/blank-male.jpg',
                         align: 'XMinYMin', scale: 'Meet'
                     };
+                    node.addInfo[propName].value = node.shape.source;
                     selectedItem.selectedDiagram.dataBind();
                 }
                 let annotations: ShapeAnnotationModel[] = [];
                 let startY: number = 0.5 - ((bindingFields.length - 1) / 10);
                 for (let i: number = 0; i < bindingFields.length; i++) {
                     let annotation1: ShapeAnnotationModel = {
-                        content: nodeInfo[bindingFields[i]].value.toString(), offset: { x: 0.5, y: startY }
+                        content: nodeInfo[bindingFields[i]].value.toString() || bindingFields[i], addInfo: bindingFields[i], offset: { x: 0.5, y: startY }
                     };
                     if (node.shape && node.shape.type === 'Image') {
                         annotation1.offset.x = 0;
@@ -838,6 +904,188 @@ export class UtilityMethods {
         selectedItem.selectedDiagram.dataBind();
         selectedItem.selectedDiagram.doLayout();
         selectedItem.isModified = true;
+        selectedItem.selectedDiagram.constraints = selectedItem.selectedDiagram.constraints |= DiagramConstraints.UndoRedo;
+    }
+
+    public createShortCutDiv() {
+        let shortCut = document.getElementById('customShortcutDiv');
+        if (!shortCut) {
+            let div: HTMLDivElement = document.createElement('div');
+            div.id = 'customShortcutDiv';
+            div.innerHTML = this.getShortCutDiv();
+            (div as any).style.zIndex = 10000;
+            div.style.position = 'absolute';
+            div.style.userSelect = 'none';
+            div.style.cursor = 'move';
+            document.body.appendChild(div);
+
+            // Make the div draggable
+            let isDragging = false;
+            let offsetX, offsetY;
+
+            div.addEventListener('mousedown', function (e) {
+                isDragging = true;
+                offsetX = e.clientX - div.offsetLeft;
+                offsetY = e.clientY - div.offsetTop;
+            });
+
+            document.addEventListener('mousemove', function (e) {
+                if (isDragging) {
+                    div.style.left = (e.clientX - offsetX) + 'px';
+                    div.style.top = (e.clientY - offsetY) + 'px';
+                }
+            });
+
+            document.addEventListener('mouseup', function () {
+                isDragging = false;
+            });
+            (document.getElementById('customShortcutDiv').querySelector('#closeIconDiv') as any).onclick = this.toggleShortcutVisibility.bind(this);
+        } else if (shortCut && shortCut.style.display !== 'block') {
+            shortCut.style.display = 'block';
+        }
+    }
+
+    public getShortCutDiv() {
+        return `<div style="width: 400px; height: 300px; padding: 10px; background-color: #FFF7B5; border: 1px solid #FFF7B5">
+            <div id="closeIconDiv" style="float: right; width: 22px; height: 22px; border: 1px solid #FFF7B5">
+                <span class="sf-icon-Close" style="font-size:14px;cursor:pointer;"></span>
+            </div>
+            <div>
+                <span class="db-html-font-medium">Quick shortcuts</span>
+            </div>
+            <div style="padding-top:10px">
+                <ul>
+                    <li>
+                        <span class="db-html-font-medium">Tab : </span>
+                        <span class="db-html-font-normal">Add a child to parent</span>
+                    </li>
+                </ul>
+            </div>
+            <div>
+                <ul>
+                    <li>
+                        <span class="db-html-font-medium">Enter : </span>
+                        <span class="db-html-font-normal">Add a child to the same level</span>
+                    </li>
+                </ul>
+            </div>
+            <div>
+                <ul>
+                    <li>
+                        <span class="db-html-font-medium">Shift + Tab : </span>
+                        <span class="db-html-font-normal">Move the child parent to the next level</span>
+                    </li>
+                </ul>
+            </div>
+            <div>
+                <ul>
+                    <li>
+                        <span class="db-html-font-medium">Delete : </span>
+                        <span class="db-html-font-normal">Delete a topic</span>
+                    </li>
+                </ul>
+            </div>
+            <div>
+                <ul>
+                    <li>
+                        <span class="db-html-font-medium">F2 : </span>
+                        <span class="db-html-font-normal">Edit a topic</span>
+                    </li>
+                </ul>
+            </div>
+            <div>
+                <ul>
+                    <li>
+                        <span class="db-html-font-medium">Esc : </span>
+                        <span class="db-html-font-normal">End text editing</span>
+                    </li>
+                </ul>
+            </div>
+            <div>
+                <ul>
+                    <li>
+                        <span class="db-html-font-medium">Arrow(Up, Down, Left, Right) : </span>
+                        <span class="db-html-font-normal">Navigate between child</span>
+                    </li>
+                </ul>
+            </div>
+            <div>
+                <ul>
+                    <li>
+                        <span class="db-html-font-medium">F1 : </span>
+                        <span class="db-html-font-normal">Show/Hide shortcut Key</span>
+                    </li>
+                </ul>
+            </div>
+        </div>`;
+    }
+
+    public toggleShortcutVisibility() {
+        const shortcutDiv = document.getElementById('customShortcutDiv');
+        if (shortcutDiv) {
+            shortcutDiv.style.display = (shortcutDiv.style.display === 'block' || shortcutDiv.style.display === '') ? 'none' : 'block';
+        }
+    }
+    public hideShortcutVisibility() {
+        const shortcutDiv = document.getElementById('customShortcutDiv');
+        if (shortcutDiv) {
+            shortcutDiv.style.display = 'none';
+        }
+    }
+    public showShortcutVisibility() {
+        const shortcutDiv = document.getElementById('customShortcutDiv');
+        if (shortcutDiv) {
+            shortcutDiv.style.display = 'block';
+        }
+    }
+    public updatePalette(diagram) {
+        const diagramContainer = document.getElementsByClassName('diagrambuilder-container')[0];
+        const propertyContainer = document.getElementsByClassName('db-property-editor-container')[0];
+        if (diagramContainer.classList.contains('hide-palette')) {
+            diagramContainer.classList.remove('hide-palette');
+            diagramContainer.classList.remove('custom-diagram');
+            diagram.updateViewPort();
+        }
+        if (propertyContainer.classList.contains('orgchart-diagram')) {
+            propertyContainer.classList.remove('orgchart-diagram');
+        } else if (propertyContainer.classList.contains('mindmap-diagram')) {
+            propertyContainer.classList.remove('mindmap-diagram')
+        }
+    }
+
+    public resetZoomTo100(diagram) {
+        const currentZoom = diagram.scrollSettings.currentZoom;
+        if (currentZoom !== 1) {
+            const zoom = { zoomFactor: (1 / currentZoom) - 1 };
+            diagram.zoomTo(zoom);
+            let zoomCurrentValue = (document.getElementById("btnZoomIncrement") as any).ej2_instances[0];
+            zoomCurrentValue.content = (diagram.scrollSettings.currentZoom * 100).toFixed() + '%';
+        }
+    }
+
+    public updatePages(selectedItem, type) {
+        let page = new PageCreation(selectedItem);
+        let diagramString = selectedItem.selectedDiagram.saveDiagram();
+        let diagramObject = JSON.parse(diagramString);
+        let pageOption = { text: 'Page1', name: 'page1', diagram: JSON.parse(selectedItem.selectedDiagram.saveDiagram()) };
+        diagramObject.activePage = 'page1';
+        diagramObject.pageOptionList = [pageOption];
+        diagramObject.diagramType = type;
+        page.loadPage(JSON.stringify(diagramObject));
+    }
+
+    public layoutUndoRedo(diagram, type) {
+        let prevCount; let curCount;
+        prevCount = diagram.nodes.length;
+        if (type === 'undo') {
+            diagram.undo();
+        } else {
+            diagram.redo();
+        }
+        curCount = diagram.nodes.length;
+        if (prevCount !== curCount) {
+            diagram.doLayout();
+        }
     }
 
 }

@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 import { BrowserModule } from '@angular/platform-browser';
 
 import { DiagramAllModule, SymbolPaletteAllModule } from '@syncfusion/ej2-angular-diagrams';
-import { ContextMenuModule, ToolbarModule } from '@syncfusion/ej2-angular-navigations';
+import { ContextMenuModule, ToolbarModule, MenuModule } from '@syncfusion/ej2-angular-navigations';
 import { DialogModule, TooltipModule } from '@syncfusion/ej2-angular-popups';
 import { DropDownButtonModule } from '@syncfusion/ej2-angular-splitbuttons';
 import { DropDownListModule, MultiSelectAllModule } from '@syncfusion/ej2-angular-dropdowns';
@@ -17,7 +17,7 @@ import { HomeComponent } from './home/home.component';
 @NgModule({
     imports: [
         FormsModule, DiagramAllModule, SymbolPaletteAllModule, ListViewModule,
-        NumericTextBoxModule, DropDownButtonModule, ContextMenuModule, SliderModule,
+        NumericTextBoxModule, DropDownButtonModule, ContextMenuModule, SliderModule, MenuModule,
         ToolbarModule, DropDownListModule, ButtonModule, RadioButtonModule, UploaderModule,
         DialogModule, CheckBoxModule, MultiSelectAllModule, TooltipModule, ColorPickerModule, BrowserModule
     ],

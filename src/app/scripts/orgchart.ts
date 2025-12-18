@@ -36,7 +36,7 @@ export class OrgChartData {
             },
             {
                 gesture: { key: Keys.Delete }, canExecute: this.canExecute,
-                execute: this.removeChild.bind(this), name: 'deleteChid'
+                execute: this.removeChild.bind(this), name: 'deleteChild'
             },
             {
                 gesture: { key: Keys.Down }, canExecute: this.canExecute,
@@ -60,7 +60,7 @@ export class OrgChartData {
             },
             {
                 gesture: { key: Keys.F1 }, canExecute: this.canExecute,
-                execute: OrgChartUtilityMethods.onHideNodeClick.bind(OrgChartUtilityMethods), name: 'showShortCut'
+                execute: OrgChartUtilityMethods.toggleShortcutVisibility.bind(OrgChartUtilityMethods), name: 'showShortCut'
             },
             {
                 gesture: { key: Keys.Z, keyModifiers: KeyModifiers.Control }, canExecute: this.canExecute,
@@ -293,12 +293,16 @@ export class OrgChartData {
         if (isNew) {
             diagram.clear();
             OrgChartUtilityMethods.createEmptyOrgChart();
+            diagram.layout.fixedNode = '';
+            diagram.layout.verticalAlignment = 'Center';
             this.doLayoutSettings(diagram);
+            this.selectedItem.utilityMethods.updatePages(this.selectedItem, 'OrgChart');
         } else {
             diagram.commandManager = this.getCommandSettings();
         }
         diagram.contextMenuSettings.show = false;
         diagram.dataBind();
+        this.selectedItem.utilityMethods.createShortCutDiv();
     }
 
     public doLayoutSettings(diagram: Diagram): void {
@@ -308,7 +312,7 @@ export class OrgChartData {
             getLayoutInfo: OrgChartUtilityMethods.getLayoutInfo.bind(OrgChartUtilityMethods)
         };
         diagram.selectedItems = { userHandles: OrgChartUtilityMethods.handle, constraints: SelectorConstraints.UserHandle };
-        diagram.tool = DiagramTools.SingleSelect | DiagramTools.ZoomPan;
+        diagram.tool = DiagramTools.SingleSelect;
         diagram.pageSettings = { width: null, height: null };
         diagram.commandManager = this.getCommandSettings();
         diagram.snapSettings.constraints = diagram.snapSettings.constraints & ~SnapConstraints.ShowLines;
@@ -408,12 +412,22 @@ export abstract class OrgChartUtilityMethods {
     }
 
     public static showCustomProperty(): void {
-        let node: NodeModel = this.selectedItem.selectedDiagram.selectedItems.nodes[0] as NodeModel;
-        this.customProperty = new CustomProperties(this.selectedItem, this.customPropertyDialog);
-        this.customProperty.getPropertyDialogContent(node.addInfo);
-        this.customPropertyDialog.cssClass = 'db-org-diagram';
-        this.customPropertyDialog.dataBind();
-        this.customPropertyDialog.show();
+        let node: any = this.selectedItem.selectedDiagram.selectedItems.nodes[0];
+        if (node) {
+            this.customProperty = new CustomProperties(this.selectedItem, this.customPropertyDialog);
+            if (node.annotations && node.annotations.length > 0) {
+                for(let i=0; i< node.annotations.length; i++) {
+                    if (node.addInfo && node.addInfo.Name && node.annotations[i].addInfo) {
+                        node.addInfo[node.annotations[i].addInfo].value = node.annotations[i].content;
+                    }
+                }
+                delete node.addInfo['version']
+            }
+            this.customProperty.getPropertyDialogContent(node.addInfo);
+            this.customPropertyDialog.cssClass = 'db-org-diagram';
+            this.customPropertyDialog.dataBind();
+            this.customPropertyDialog.show();
+        }
     }
 
     public static getParentChildValues(): { [key: string]: string[] } {
@@ -436,10 +450,29 @@ export abstract class OrgChartUtilityMethods {
         let diagram: Diagram = this.selectedItem.selectedDiagram;
         let parentNode: Node = this.getNode(diagram.nodes, sourceId);
         diagram.startGroupAction();
+        const annotationCount = parentNode.annotations?.length;
+        parentNode.maxHeight = parentNode.maxHeight ?? parentNode.minHeight;		        let annotations = [];
+        if (annotationCount > 1) {
+            parentNode.annotations.forEach(annotation => {
+                let label = {
+                    content: annotation.addInfo,
+                    addInfo: annotation.addInfo,
+                    style: annotation.style,
+                    offset: annotation.offset,
+                    margin: annotation.margin,
+                    horizontalAlignment: annotation.horizontalAlignment,
+                    verticalAlignment: annotation.verticalAlignment
+                }
+                annotations.push(label);
+            });
+        } else {
+            annotations = [{ content: 'Name', addInfo:'Name', style: { bold: true, fontSize: 14 } }];
+        }
         let node: NodeModel = {
             id: 'node' + this.selectedItem.randomIdGenerator(),
-            minWidth: parentNode.minWidth, minHeight: parentNode.minHeight, maxHeight: parentNode.maxHeight,
-            annotations: [{ content: 'Name', style: { bold: true, fontSize: 14 } }],
+            width: parentNode.width, height:parentNode.height,
+            minWidth: parentNode.minWidth, maxWidth: parentNode.maxWidth, minHeight: parentNode.minHeight, maxHeight: parentNode.maxHeight,
+            annotations: annotations,
             style: { fill: parentNode.style.fill, strokeColor: parentNode.style.strokeColor, strokeWidth: parentNode.style.strokeWidth },
             offsetX: 200, offsetY: 200
         };
@@ -456,7 +489,7 @@ export abstract class OrgChartUtilityMethods {
             let keyValue: any = cloneObject((parentNode.addInfo as { [key: string]: Object })[key]);
             addInfo[key] = keyValue;
             if (key !== 'Name') {
-                addInfo[key].value = '';
+                addInfo[key].value = addInfo[key].value || '';
             } else {
                 addInfo[key].value = 'Name';
             }
@@ -506,8 +539,8 @@ export abstract class OrgChartUtilityMethods {
         let diagram: Diagram = this.selectedItem.selectedDiagram;
         diagram.constraints = diagram.constraints & ~DiagramConstraints.UndoRedo;
         let node: NodeModel = {
-            id: 'rootNode', minWidth: 150, minHeight: 50, maxHeight: 50,
-            annotations: [{ content: 'Name', style: { fontSize: 14, bold: true } }],
+            id: 'rootNode', minWidth: 150, minHeight: 50,maxHeight: 100, maxWidth:300,
+            annotations: [{ content: 'Name', addInfo:'Name', style: { fontSize: 14, bold: true } }],
             shape: { type: 'Basic', shape: 'Rectangle', cornerRadius: 5 },
             style: { fill: '#C4F2E8', strokeColor: '#8BC1B7', strokeWidth: 2 },
             addInfo: {
@@ -518,20 +551,11 @@ export abstract class OrgChartUtilityMethods {
         node.constraints = NodeConstraints.Default & ~NodeConstraints.Delete;
         node.constraints |= NodeConstraints.AllowDrop;
         diagram.add(node);
-        let node1: NodeModel = {
-            id: 'textNode', width: 400, height: 300, offsetX: diagram.scrollSettings.viewPortWidth - 200,
-            offsetY: 150, shape: { type: 'HTML', content: this.getShortCutString() }, style: { strokeWidth: 0 },
-            excludeFromLayout: true, constraints: NodeConstraints.Default & ~NodeConstraints.Delete
-        };
-        diagram.add(node1);
-        (document.getElementById('diagram').querySelector('#closeIconDiv') as HTMLElement).onclick = this.onHideNodeClick.bind(this);
         diagram.constraints = diagram.constraints | DiagramConstraints.UndoRedo;
     }
 
-    public static onHideNodeClick(): void {
-        let node1: NodeModel = MindMapUtilityMethods.getNode(this.selectedItem.selectedDiagram.nodes, 'textNode');
-        node1.visible = !node1.visible;
-        this.selectedItem.selectedDiagram.dataBind();
+    public  static toggleShortcutVisibility() {
+        this.selectedItem.utilityMethods.toggleShortcutVisibility();
     }
 
     public static getShortCutString(): string {
@@ -595,14 +619,6 @@ export abstract class OrgChartUtilityMethods {
             '<li>' +
             '<span class="db-html-font-medium">Arrow(Up, Down, Left, Right) : </span>' +
             '<span class="db-html-font-normal">Navigate between child</span>' +
-            '</li>' +
-            '</ul>' +
-            '</div>' +
-            '<div>' +
-            '<ul>' +
-            '<li>' +
-            '<span class="db-html-font-medium">Spacebar : </span>' +
-            '<span class="db-html-font-normal">Expand/Collapse a shape</span>' +
             '</li>' +
             '</ul>' +
             '</div>' +
@@ -823,7 +839,6 @@ export abstract class OrgChartUtilityMethods {
         { 'key': 'Enter', 'value': 'Add a child to same level' },
         { 'key': 'Shift + Tab', 'value': 'Move the child parent to next level' },
         { 'key': 'Delete', 'value': 'Delete a child' },
-        { 'key': 'Spacebar', 'value': 'Expand/Collapse a shape' },
         { 'key': 'F2', 'value': 'Edit a shape' },
         { 'key': 'Esc', 'value': 'End Editing' },
         { 'key': 'Arrow(Up, Down, Left, Right)', 'value': 'Navigate between child' },

@@ -1,6 +1,6 @@
 import { SelectorViewModel } from './selector';
 import { MindMapUtilityMethods } from './mindmap';
-import { Diagram, Node, Connector, FlowShapes, BasicShapes, FlowShapeModel, BasicShapeModel, Segments, NodeConstraints } from '@syncfusion/ej2-diagrams';
+import { Diagram, Node, Connector, FlowShapes, BasicShapes, FlowShapeModel, BasicShapeModel, Segments, NodeConstraints, DiagramConstraints } from '@syncfusion/ej2-diagrams';
 
 /**
  *  Theme handler
@@ -12,7 +12,7 @@ export class DiagramTheme {
     private connectorOldStyles: { [key: string]: string }[] = [];
     private isThemeApplied: boolean = false;
     public selectedItem: SelectorViewModel;
-
+    private themeClicked: boolean = false;
     constructor(selectedItem: SelectorViewModel) {
         this.selectedItem = selectedItem;
     }
@@ -149,43 +149,52 @@ export class DiagramTheme {
         }
         return null;
     }
-
     public themeMouseOver(args: MouseEvent): void {
         let target: HTMLDivElement = args.target as HTMLDivElement;
         let diagram: Diagram = this.selectedItem.selectedDiagram;
         if (target.className === 'db-theme-style-div') {
             let themeName: string = target.children[0].className.replace('db-theme-style ', '');
+            diagram.constraints = diagram.constraints & ~DiagramConstraints.UndoRedo;
+            diagram.dataBind();
             this.applyStyle(themeName);
             this.isThemeApplied = true;
+            diagram.constraints = diagram.constraints | DiagramConstraints.UndoRedo;
+            diagram.dataBind();
         }
     }
 
     public applyOldStyle(): void {
-        let diagram: Diagram = this.selectedItem.selectedDiagram;
-        diagram.historyManager.startGroupAction();
-        for (let i: number = 0; i < this.nodeOldStyles.length; i++) {
-            let themeStyle: { [key: string]: string } = this.nodeOldStyles[i];
-            let node: Node = MindMapUtilityMethods.getNode(diagram.nodes, this.nodeOldStyles[i].name.toString());
-            node.style.fill = themeStyle.fill.toString();
-            node.style.strokeColor = themeStyle.border.toString();
-            if (node.annotations.length > 0) {
-                if (!node.annotations[0].hyperlink) {
-                    node.annotations[0].style.color = themeStyle.fontColor;
+        if (!this.themeClicked) {
+            let diagram: Diagram = this.selectedItem.selectedDiagram;
+            diagram.constraints = diagram.constraints & ~DiagramConstraints.UndoRedo;
+            diagram.dataBind();
+            diagram.historyManager.startGroupAction();
+            for (let i: number = 0; i < this.nodeOldStyles.length; i++) {
+                let themeStyle: { [key: string]: string } = this.nodeOldStyles[i];
+                let node: Node = MindMapUtilityMethods.getNode(diagram.nodes, this.nodeOldStyles[i].name.toString());
+                node.style.fill = themeStyle.fill.toString();
+                node.style.strokeColor = themeStyle.border.toString();
+                if (node.annotations.length > 0) {
+                    if (!node.annotations[0].hyperlink) {
+                        node.annotations[0].style.color = themeStyle.fontColor;
+                    }
                 }
+                diagram.dataBind();
             }
+            for (let i: number = 0; i < this.connectorOldStyles.length; i++) {
+                let themeStyle: { [key: string]: string } = this.connectorOldStyles[i];
+                let connector: Connector = MindMapUtilityMethods.getConnector(diagram.connectors, this.connectorOldStyles[i].name.toString());
+                connector.style.strokeColor = themeStyle.border.toString();
+                connector.sourceDecorator.style.fill = connector.sourceDecorator.style.strokeColor = themeStyle.border.toString();
+                connector.targetDecorator.style.fill = connector.targetDecorator.style.strokeColor = themeStyle.border.toString();
+                connector.type = themeStyle.type as Segments;
+                diagram.dataBind();
+            }
+            this.isThemeApplied = false;
+            diagram.historyManager.endGroupAction();
+            diagram.constraints = diagram.constraints | DiagramConstraints.UndoRedo;
             diagram.dataBind();
         }
-        for (let i: number = 0; i < this.connectorOldStyles.length; i++) {
-            let themeStyle: { [key: string]: string } = this.connectorOldStyles[i];
-            let connector: Connector = MindMapUtilityMethods.getConnector(diagram.connectors, this.connectorOldStyles[i].name.toString());
-            connector.style.strokeColor = themeStyle.border.toString();
-            connector.sourceDecorator.style.fill = connector.sourceDecorator.style.strokeColor = themeStyle.border.toString();
-            connector.targetDecorator.style.fill = connector.targetDecorator.style.strokeColor = themeStyle.border.toString();
-            connector.type = themeStyle.type as Segments;
-            diagram.dataBind();
-        }
-        this.isThemeApplied = false;
-        diagram.historyManager.endGroupAction();
     }
 
     public themeClick(args: MouseEvent): void {
@@ -193,8 +202,8 @@ export class DiagramTheme {
         if (target.classList.contains('db-theme-style-div')) {
             let themeName: string = target.children[0].className.replace('db-theme-style ', '');
             this.selectedItem.themeStyle = themeName;
+            this.applyOldStyle();
             this.applyStyle(themeName);
-            this.setNodeOldStyles();
             for (let i: number = 0; i < this.colorList.length; i++) {
                 let element: HTMLDivElement = document.getElementsByClassName(String(this.colorList[i].themeName))[0].parentNode as HTMLDivElement;
                 if (element.classList.contains('db-theme-focus-style-div')) {
@@ -206,6 +215,9 @@ export class DiagramTheme {
             }
             this.selectedItem.isModified = true;
         }
+        let themeDialog = (document.getElementById('themeDialog') as any).ej2_instances[0];
+        this.themeClicked = true;
+        themeDialog.hide();
     }
 
     public setNodeOldStyles(): void {

@@ -95,6 +95,7 @@ export class PageCreation {
     public addNewPage(): void {
         if (this.activePage) {
             this.saveDiagramSettings();
+            this.selectedItem.utilityMethods.resetZoomTo100(this.selectedItem.selectedDiagram);
             this.selectedItem.selectedDiagram.clear();
         }
         if (this.selectedItem.diagramType === 'MindMap') {
@@ -135,14 +136,32 @@ export class PageCreation {
         }
     }
 
+    public  updateDiagramViews(){
+        // While calling diagram refresh, the overview is removed from the diagram views causing diagram not visible after load or creating new page.
+        const diagram = this.selectedItem.selectedDiagram;
+        const overview = (document.getElementById('overview') as any).ej2_instances[0];
+        if (diagram.views.length === 1 && diagram.views[0] !== 'overview') {
+            diagram.views.push(overview.element.id);
+            diagram.views[overview.element.id] = overview;
+        }
+    }
+
     public loadDiagramSettings(): void {
         let diagram: Diagram = this.selectedItem.selectedDiagram;
-        document.getElementsByClassName('sidebar')[0].className = 'sidebar show-overview';
+        if (this.selectedItem.diagramType === "GeneralDiagram") {
+            this.selectedItem.utilityMethods.hideShortcutVisibility();
+            this.selectedItem.utilityMethods.updatePalette(diagram);
+        }
         this.selectedItem.isLoading = true;
         diagram.loadDiagram(JSON.stringify(this.activePage.diagram));
         diagram.clearSelection();
+        if (this.selectedItem.diagramType !== "GeneralDiagram" && this.selectedItem.diagramType !== 'OrgChart') {
+            diagram.fitToPage();
+        }
+        this.updateDiagramViews();
+        let zoomCurrentValue = (document.getElementById("btnZoomIncrement") as any).ej2_instances[0];
+        zoomCurrentValue.content = (this.selectedItem.selectedDiagram.scrollSettings.currentZoom * 100).toFixed() + '%';
         this.selectedItem.isLoading = false;
-        document.getElementsByClassName('sidebar')[0].className = 'sidebar';
         if (this.selectedItem.diagramType === 'MindMap') {
             MindMapUtilityMethods.templateType = this.activePage.mindmapTemplateType;
             if (!this.pageSwitch && !this.selectedItem.isTemplateLoad) {
@@ -150,9 +169,9 @@ export class PageCreation {
                 let map: MindMap = new MindMap(this.selectedItem);
                 map.createMindMap(false);
             }
-            let closeIconDiv: HTMLElement = (document.getElementById('diagram').querySelector('#closeIconDiv') as HTMLElement);
+            let closeIconDiv: HTMLElement = (document.getElementById('customShortcutDiv').querySelector('#closeIconDiv') as HTMLElement);
             if (closeIconDiv) {
-                closeIconDiv.onclick = MindMapUtilityMethods.onHideNodeClick.bind(MindMapUtilityMethods);
+                closeIconDiv.onclick = MindMapUtilityMethods.toggleShortcutVisibility.bind(MindMapUtilityMethods);
             }
         }
         if (this.selectedItem.diagramType === 'OrgChart') {
@@ -161,13 +180,12 @@ export class PageCreation {
                 let org: OrgChartData = new OrgChartData(this.selectedItem);
                 org.createOrgChart(false);
             }
-            let closeIconDiv: HTMLElement = (document.getElementById('diagram').querySelector('#closeIconDiv') as HTMLElement);
+            let closeIconDiv: HTMLElement = (document.getElementById('customShortcutDiv').querySelector('#closeIconDiv') as HTMLElement);
             if (closeIconDiv) {
-                closeIconDiv.onclick = OrgChartUtilityMethods.onHideNodeClick.bind(OrgChartUtilityMethods);
+                closeIconDiv.onclick = OrgChartUtilityMethods.toggleShortcutVisibility.bind(OrgChartUtilityMethods);
             }
         }
-        let btnView: any = document.getElementById('btnViewMenu');
-        btnView = btnView.ej2_instances[0];
+        let btnView: any = (document.getElementById('diagram-menu') as any).ej2_instances[0].items[2];
         if (diagram.rulerSettings) {
             btnView.items[5].iconCss = diagram.rulerSettings.showRulers ? 'sf-icon-Selection' : '';
             let containerDiv: HTMLElement = document.getElementById('diagramContainerDiv');

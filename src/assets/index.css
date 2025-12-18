@@ -2082,7 +2082,7 @@
 
 .e-toolbar .e-toolbar-items.e-toolbar-multirow {
   margin-bottom: 1px;
-  margin-left: 18px;
+  margin-left: 1px;
   margin-right: 18px;
   white-space: normal;
 }
@@ -8751,7 +8751,8 @@ ejs-sidebar {
 
 .e-menu-wrapper ul .e-menu-item.e-menu-caret-icon,
 .e-menu-container ul .e-menu-item.e-menu-caret-icon {
-  padding-right: 30px;
+  padding-right: 10px;
+  padding-left: 10px;
 }
 
 .e-menu-wrapper ul .e-menu-item.e-disabled,
@@ -9662,8 +9663,7 @@ ejs-sidebar {
   color: rgba(0, 0, 0, 0.38);
 }
 
-.e-menu-wrapper .e-ul,
-.e-menu-container .e-ul {
+.e-menu-wrapper .e-ul {
   background-color: inherit;
   color: rgba(0, 0, 0, 0.87);
 }
@@ -27621,7 +27621,6 @@ body.e-colorpicker-overflow {
 }
 
 ejs-autocomplete,
-ejs-combobox,
 ejs-dropdownlist {
   display: block;
 }
@@ -39101,3 +39100,37 @@ ejs-listbox {
   width: auto !important;
   height: auto !important;
 }
+
+	.e-menu-wrapper .e-menu{
+    margin-top: -5px!important;
+    color: white !important;
+  }
+  .e-menu-wrapper ul .e-menu-item .e-caret, .e-menu-container ul .e-menu-item .e-caret {
+    visibility: collapse !important;
+  }
+  .diagram-menu-control {
+    text-align: left;
+  }
+  .e-menu-wrapper ul .e-menu-item {
+    padding: 0 0px 0 5px;
+  }
+  
+  #diagram-menu {
+    float: left;
+    margin-right: 0px;
+    background-color: #046AE5;
+    color:#ffffff;
+  }
+  
+  #diagram-menu li {
+    transition: color 0.2s ease; /* Smooth transition for color change */
+  }
+
+  #diagram-menu li:hover {
+    color: #046AE5; /* Text turns blue when hovered over */
+    cursor: pointer; /* Changes cursor to hand pointer on hover */
+  }
+
+  .e-diagram-resize-handle {
+    rx:0;ry:0;
+  }

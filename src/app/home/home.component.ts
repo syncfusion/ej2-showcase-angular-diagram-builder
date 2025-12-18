@@ -117,6 +117,9 @@ export class HomeComponent implements AfterViewInit {
     @ViewChild('moreShapesList')
     public moreShapesList: ListViewComponent;
 
+    @ViewChild('diagramName')
+    public diagramName: HTMLElement
+
     /* ContextMenu Animation Settings */
     public animationSettings: MenuAnimationSettingsModel = { effect: 'None' };
 
@@ -196,14 +199,23 @@ export class HomeComponent implements AfterViewInit {
         document.getElementById('btnHideToolbar').onclick = this.hideMenuBar.bind(this);
         document.getElementById('diagramContainerDiv').onmouseleave = this.diagramThemes.setNodeOldStyles.bind(this.diagramThemes);
         document.onmouseover = this.menumouseover.bind(this);
+        
+        (document.getElementsByClassName('diagrambuilder-container')[0] as HTMLDivElement).style.display = '';
 
         let context: any = this;
-        setTimeout(() => { context.loadPage(); }, 2000);
+        setTimeout(() => { context.loadPage(); }, 0);
+        setTimeout(() => { context.hideLoader(); }, 0);
         setInterval(() => { context.savePage(); }, 2000);
 
         window.onbeforeunload = this.closeWindow.bind(this);
     }
 
+    public hideLoader(): void {
+        const loaderElement = document.querySelector('.sb-loading');
+        if (loaderElement) {
+            loaderElement.classList.add('hidden');
+        }
+    }
     private closeWindow(evt: BeforeUnloadEvent): BeforeUnloadEvent {
         let message: string = 'Are you sure you want to close?';
         if (evt && this.selectedItem.isModified) {
@@ -297,51 +309,22 @@ export class HomeComponent implements AfterViewInit {
     // Rename Implementation - End
 
     public loadPage(): void {
-        (document.getElementsByClassName('diagrambuilder-container')[0] as HTMLDivElement).style.display = '';
         this.selectedItem.selectedDiagram.updateViewPort();
         this.overview = new Overview({ width: '255px', height: '200px', sourceID: 'diagram' });
         this.overview.appendTo('#overview');
         document.getElementById('overviewspan').onclick = this.overviewSpanClick.bind(this);
         document.getElementsByClassName('sidebar')[0].className = 'sidebar';
-        if (window.location.search.length === 0) {
+        /// <summary>
+        /// Removed the following condition as it caused rendering issues in free tools when query strings were present.
+        /// The original purpose of this condition is unclear, so it has been commented out for now.
+        /// </summary>
+        // if (window.location.search.length === 0) {
             this.selectedItem.uniqueId = this.selectedItem.randomIdGenerator();
             (document.getElementsByClassName('sb-content-overlay')[0] as HTMLDivElement).style.display = 'none';
             this.openTemplateDialog.show();
             this.openTemplateDialog.content = this.selectedItem.utilityMethods.getDefaultDiagramTemplates1(this.selectedItem);
             this.diagram.layers[0].addInfo = { 'name': 'Layer0' }
-        } else {
-            // let dataValue: string = window.location.search.split('?id=')[1];
-            // let ajax: Ajax = new Ajax('https://ej2services.syncfusion.com/development/web-services/api/Diagram/LoadJson', 'POST', true, 'application/json');
-            // let datastring: string = JSON.stringify({
-            //     DiagramName: dataValue,
-            // });
-            // ajax.send(datastring).then();
-            // ajax.onSuccess = (data: string): void => {
-            //     this.selectedItem.preventSelectionChange = true;
-            //     this.page.loadPage(data);
-            //     this.selectedItem.isTemplateLoad = true;
-            //     if (this.selectedItem.diagramType === 'MindMap') {
-            //         MindMapUtilityMethods.selectedItem = this.selectedItem;
-            //         let mindMapObject: MindMap = new MindMap(this.selectedItem);
-            //         mindMapObject.createMindMap(false);
-            //     } else if (this.selectedItem.diagramType === 'OrgChart') {
-            //         OrgChartUtilityMethods.selectedItem = this.selectedItem;
-            //         let orgChartObject: OrgChartData = new OrgChartData(this.selectedItem);
-            //         orgChartObject.createOrgChart(false);
-            //     }
-            //     this.page.loadDiagramSettings();
-            //     this.selectedItem.isTemplateLoad = false;
-            //     this.selectedItem.preventSelectionChange = false;
-            //     (document.getElementsByClassName('sb-content-overlay')[0] as HTMLDivElement).style.display = 'none';
-            // };
-            // ajax.onFailure = (args: string): void => {
-            //     (document.getElementsByClassName('sb-content-overlay')[0] as HTMLDivElement).style.display = 'none';
-            // };
-            // ajax.onError = (args: Event): Object => {
-            //     (document.getElementsByClassName('sb-content-overlay')[0] as HTMLDivElement).style.display = 'none';
-            //     return null;
-            // };
-        }
+        // }
         this.selectedItem.exportSettings.fileName = document.getElementById('diagramName').innerHTML;
     }
 
@@ -416,7 +399,9 @@ export class HomeComponent implements AfterViewInit {
     }
 
     public arrangeMenuBeforeOpen(args: BeforeOpenCloseMenuEventArgs): void {
-        this.updateMenuStyle(args)
+        if (args.element) {
+            this.updateMenuStyle(args)
+        }
         if (args.event && closest(args.event.target as Element, '.e-dropdown-btn') !== null) {
             args.cancel = true;
         }
@@ -461,11 +446,6 @@ export class HomeComponent implements AfterViewInit {
             case 'export':
                 buttons.push({
                     click: this.btnExportClick.bind(this), buttonModel: { content: 'Export', cssClass: 'e-flat e-db-primary', isPrimary: true }
-                });
-                break;
-            case 'print':
-                buttons.push({
-                    click: this.btnPrintClick.bind(this), buttonModel: { content: 'Print', cssClass: 'e-flat e-db-primary', isPrimary: true }
                 });
                 break;
             case 'save':
@@ -535,14 +515,14 @@ export class HomeComponent implements AfterViewInit {
                 let parent: string = this.selectedItem.orgDataSettings.parent;
                 if (id && parent) {
                     if (!OrgChartUtilityMethods.validateParentChildRelation()) {
-                        alert('We haven"t found the parent child relationship between the chosen fields');
+                        alert(`We haven't found the parent child relationship between the chosen fields`);
                     } else {
                         this.fileUploadDialog.header = ' Define Employee Information';
                         uploadDialogContent.className = 'db-upload-content thirdPage';
                         buttonInstance.content = 'Finish';
                     }
                 } else {
-                    alert('EmployeeId and SupervisorId can"t be empty');
+                    alert(`EmployeeId and SupervisorId can't be empty`);
                 }
 
             } else {
@@ -553,7 +533,7 @@ export class HomeComponent implements AfterViewInit {
                     OrgChartUtilityMethods.applyDataSource();
                     this.defaultupload.clearAll();
                 } else {
-                    alert('Name field can"t be empty');
+                    alert(`Name field can't be empty`);
                 }
             }
         }
@@ -565,9 +545,6 @@ export class HomeComponent implements AfterViewInit {
         switch (key) {
             case 'exportDialog':
                 this.exportDialog.hide();
-                break;
-            case 'printDialog':
-                this.printDialog.hide();
                 break;
             case 'saveDialog':
                 this.saveDialog.hide();
@@ -660,41 +637,21 @@ export class HomeComponent implements AfterViewInit {
     private btnExportClick(): void {
         let diagram: Diagram = this.selectedItem.selectedDiagram;
         diagram.exportDiagram({
-            fileName: this.selectedItem.exportSettings.fileName,
+            fileName: (document.getElementById('exportfileName') as any).value,
             format: this.selectedItem.exportSettings.format as FileFormats,
-            region: this.selectedItem.exportSettings.region as DiagramRegions
+            region: 'Content'
         });
         this.exportDialog.hide();
     }
 
     private btnPrintClick(): void {
-        let pageWidth: number = this.selectedItem.printSettings.pageWidth;
-        let pageHeight: number = this.selectedItem.printSettings.pageHeight;
-        let paperSize: PaperSize = this.selectedItem.utilityMethods.getPaperSize(this.selectedItem.printSettings.paperSize);
-        if (paperSize.pageHeight && paperSize.pageWidth) {
-            pageWidth = paperSize.pageWidth;
-            pageHeight = paperSize.pageHeight;
-        }
-        if (this.selectedItem.pageSettings.isPortrait) {
-            if (pageWidth > pageHeight) {
-                let temp: number = pageWidth;
-                pageWidth = pageHeight;
-                pageHeight = temp;
-            }
-        } else {
-            if (pageHeight > pageWidth) {
-                let temp: number = pageHeight;
-                pageHeight = pageWidth;
-                pageWidth = temp;
-            }
-        }
         let diagram: Diagram = this.selectedItem.selectedDiagram;
         diagram.print({
-            region: this.selectedItem.printSettings.region as DiagramRegions, pageHeight: pageHeight, pageWidth: pageWidth,
-            multiplePage: !this.selectedItem.printSettings.multiplePage,
-            pageOrientation: this.selectedItem.printSettings.isPortrait ? 'Portrait' : 'Landscape'
+            region: 'PageSettings',
+            pageHeight: 1600, pageWidth: 1200,
+            multiplePage: false,
+            pageOrientation: 'Landscape'
         });
-        this.printDialog.hide();
     }
 
     public drawShapeChange(args: MenuEventArgs): void {
@@ -806,55 +763,55 @@ export class HomeComponent implements AfterViewInit {
         let shortCutKey: string = navigator.platform.indexOf('Mac') > -1 ? 'Cmd' : 'Ctrl';
         switch (menuItem) {
             case 'New':
-                shortCutKey = 'Shift' + '+N';
+                shortCutKey = 'Shift' + ' + N';
                 break;
             case 'Open':
-                shortCutKey = shortCutKey + '+O';
+                shortCutKey = shortCutKey + ' + O';
                 break;
             case 'Save':
-                shortCutKey = shortCutKey + '+S';
+                shortCutKey = shortCutKey + ' + S';
                 break;
             case 'Undo':
-                shortCutKey = shortCutKey + '+Z';
+                shortCutKey = shortCutKey + ' + Z';
                 break;
             case 'Redo':
-                shortCutKey = shortCutKey + '+Y';
+                shortCutKey = shortCutKey + ' + Y';
                 break;
             case 'Cut':
-                shortCutKey = shortCutKey + '+X';
+                shortCutKey = shortCutKey + ' + X';
                 break;
             case 'Copy':
-                shortCutKey = shortCutKey + '+C';
+                shortCutKey = shortCutKey + ' + C';
                 break;
             case 'Paste':
-                shortCutKey = shortCutKey + '+V';
+                shortCutKey = shortCutKey + ' + V';
                 break;
             case 'Delete':
                 shortCutKey = 'Delete';
                 break;
             case 'Duplicate':
-                shortCutKey = shortCutKey + '+D';
+                shortCutKey = shortCutKey + ' + D';
                 break;
             case 'Select All':
-                shortCutKey = shortCutKey + '+A';
+                shortCutKey = shortCutKey + ' + A';
                 break;
             case 'Zoom In':
-                shortCutKey = shortCutKey + '++';
+                shortCutKey = shortCutKey + ' ++';
                 break;
             case 'Zoom Out':
-                shortCutKey = shortCutKey + '+-';
+                shortCutKey = shortCutKey + ' +-';
                 break;
             case 'Group':
-                shortCutKey = shortCutKey + '+G';
+                shortCutKey = shortCutKey + ' + G';
                 break;
             case 'Ungroup':
-                shortCutKey = shortCutKey + '+U';
+                shortCutKey = shortCutKey + ' + U';
                 break;
             case 'Send To Back':
-                shortCutKey = shortCutKey + '+Shift+B';
+                shortCutKey = shortCutKey + ' + Shift + B';
                 break;
             case 'Bring To Front':
-                shortCutKey = shortCutKey + '+Shift+F';
+                shortCutKey = shortCutKey + ' + Shift + F';
                 break;
             default:
                 shortCutKey = '';
@@ -953,14 +910,10 @@ export class HomeComponent implements AfterViewInit {
                 this.saveDialog.show();
                 break;
             case 'print':
-                this.selectedItem.printSettings.pageHeight = this.selectedItem.pageSettings.pageHeight;
-                this.selectedItem.printSettings.pageWidth = this.selectedItem.pageSettings.pageWidth;
-                this.selectedItem.printSettings.paperSize = this.selectedItem.pageSettings.paperSize;
-                this.selectedItem.printSettings.isPortrait = this.selectedItem.pageSettings.isPortrait;
-                this.selectedItem.printSettings.isLandscape = !this.selectedItem.pageSettings.isPortrait;
-                this.printDialog.show();
+                this.btnPrintClick();
                 break;
             case 'export':
+                (document.getElementById('exportfileName') as HTMLInputElement).value = document.getElementById('diagramName').innerHTML;
                 this.exportDialog.show();
                 break;
             case 'showguides':
@@ -1027,6 +980,30 @@ export class HomeComponent implements AfterViewInit {
                 this.selectedItem.utilityMethods.hideElements('hide-pager', this.selectedItem.selectedDiagram);
                 args.item.iconCss = args.item.iconCss ? '' : 'sf-icon-Selection';
                 break;
+            case 'duplicate':
+                CommonKeyboardCommands.duplicateSelectedItems();
+                break;
+            case 'left':
+            case 'right':
+            case 'top':
+            case 'bottom':
+            case 'middle':
+            case 'center':
+            case 'horizontally':
+            case 'vertically':
+            case 'width':
+            case 'height':
+            case 'bothwidthandheight':
+            case 'sendtoback':
+            case 'bringtofront':
+            case 'bringforward':
+            case 'sendbackward':
+            case 'lock':
+            case 'unlock':
+            case 'group':
+            case 'ungroup':
+                this.contextMenuClick(args);
+                break;
             default:
                 this.executeEditMenu(diagram, commandType);
                 break;
@@ -1037,14 +1014,19 @@ export class HomeComponent implements AfterViewInit {
     public executeEditMenu(diagram: Diagram, commandType: string): void {
         let key: string = '';
         switch (commandType.toLowerCase()) {
-            case 'undo':
-                this.undo();
+              case 'undo':
                 if (this.selectedItem.diagramType === 'MindMap' || this.selectedItem.diagramType === 'OrgChart') {
-                    diagram.doLayout();
+                    this.selectedItem.utilityMethods.layoutUndoRedo(diagram, 'undo');
+                } else {
+                    this.undo();
                 }
                 break;
             case 'redo':
-                this.redo();
+                if (this.selectedItem.diagramType === 'MindMap' || this.selectedItem.diagramType === 'OrgChart') {
+                    this.selectedItem.utilityMethods.layoutUndoRedo(diagram, 'redo');
+                } else {
+                    this.redo();
+                }
                 break;
             case 'cut':
                 this.cutObjects();
@@ -1086,7 +1068,7 @@ export class HomeComponent implements AfterViewInit {
     };
 
     public pageSettings: PageSettingsModel = {
-        background: { color: 'white' }, width: 816, height: 1056, multiplePage: true, margin: { left: 5, top: 5 },
+        background: { color: 'white' }, width: 816, height: 1056, multiplePage: false, margin: { left: 5, top: 5 },
         orientation: 'Landscape'
     };
 
@@ -1173,10 +1155,18 @@ export class HomeComponent implements AfterViewInit {
         let commandType: string = args.item.tooltipText.replace(/[' ']/g, '').toLowerCase();
         switch (commandType) {
             case 'undo':
-                this.undo();
+                if (this.selectedItem.diagramType === 'MindMap' || this.selectedItem.diagramType === 'OrgChart') {
+                    this.selectedItem.utilityMethods.layoutUndoRedo(diagram, 'undo');
+                } else {
+                    this.undo();
+                }
                 break;
             case 'redo':
-                this.redo();
+                if (this.selectedItem.diagramType === 'MindMap' || this.selectedItem.diagramType === 'OrgChart') {
+                    this.selectedItem.utilityMethods.layoutUndoRedo(diagram, 'redo');
+                } else {
+                    this.redo();
+                }
                 break;
             case 'zoomin(ctrl++)':
                 diagram.zoomTo({ type: 'ZoomIn', zoomFactor: 0.2 });
@@ -1264,8 +1254,8 @@ export class HomeComponent implements AfterViewInit {
     }
 
     public showHideLayers(): void {
-        let btnWindow: any = document.getElementById('btnWindowMenu');
-        let iconCss: string = btnWindow.ej2_instances[0].items[3].iconCss;
+        let btnWindow: any = (document.getElementById('diagram-menu') as any).ej2_instances[0].items[4];
+        let iconCss: string = btnWindow.items[3].iconCss;
         if (!this.initLayerPanel) {
             this.diagramLayer.initLayerBottomPanel();
             this.initLayerPanel = true;
@@ -1276,23 +1266,23 @@ export class HomeComponent implements AfterViewInit {
             this.diagramLayer.getLayerDialogContent();
             this.layerDialog.show();
         }
-        btnWindow.ej2_instances[0].items[3].iconCss = iconCss ? '' : 'sf-icon-Selection';
+        btnWindow.items[3].iconCss = iconCss ? '' : 'sf-icon-Selection';
     }
 
     public showHideThemes(): void {
-        let btnWindow: any = document.getElementById('btnWindowMenu');
-        let iconCss: string = btnWindow.ej2_instances[0].items[5].iconCss;
+        let btnWindow: any = (document.getElementById('diagram-menu') as any).ej2_instances[0].items[4];
+        let iconCss: string = btnWindow.items[5].iconCss;
         if (iconCss) {
             this.themeDialog.hide();
         } else {
             this.themeDialog.show();
         }
-        btnWindow.ej2_instances[0].items[5].iconCss = iconCss ? '' : 'sf-icon-Selection';
+        btnWindow.items[5].iconCss = iconCss ? '' : 'sf-icon-Selection';
     }
 
     public closeThemeDialog(args: Object): void {
-        let btnWindow: any = document.getElementById('btnWindowMenu');
-        btnWindow.ej2_instances[0].items[5].iconCss = '';
+        let btnWindow: any = (document.getElementById('diagram-menu') as any).ej2_instances[0].items[4];
+        btnWindow.items[5].iconCss = '';
     }
 
     public removeSelectedToolbarItem(): void {
@@ -1465,6 +1455,9 @@ export class HomeComponent implements AfterViewInit {
     private group(): void {
         this.selectedItem.isModified = true;
         this.selectedItem.selectedDiagram.group();
+        let selectedItems: any = this.selectedItem.selectedDiagram.selectedItems.nodes;
+        selectedItems = selectedItems.concat(this.selectedItem.selectedDiagram.selectedItems.connectors);
+        this.selectedItem.utilityMethods.enableToolbarItems(selectedItems);
     }
 
     private ungroup(): void {

@@ -61,12 +61,12 @@ export class DiagramBuilderLayer {
             layerTemplate.className = 'db-layer-template active';
         }
 
-        let layerNameElement: HTMLSpanElement =
-            layerTemplate.getElementsByClassName('db-layer-name')[0] as HTMLSpanElement;
-        layerNameElement.innerHTML = (layer.addInfo as { [key: string]: Object }).name as string;
-        layerNameElement.className = 'db-layer-name ' + layer.id;
-
-        (layerNameElement.parentNode as HTMLDivElement).style.width = 'calc(100% - ' + 88 + 'px)';
+        let layerNameElement: any =
+            layerTemplate.getElementsByClassName('db-layer-name')[0];
+        layer.addInfo = layer.addInfo? layer.addInfo: layer.addInfo = {name: layer.id};
+        layerNameElement.innerHTML = (layer.addInfo as any).name;
+        layerNameElement.className = `db-layer-name ${layer.id}`;
+        layerNameElement.parentNode.style.width = 'calc(100% - 88px)';
         return layerTemplate;
     }
 
@@ -248,8 +248,8 @@ export class DiagramBuilderLayer {
 
     public btnCloseDialog(): void {
         this.layerDialog.hide();
-        let btnWindow: any = document.getElementById('btnWindowMenu');
-        btnWindow.ej2_instances[0].items[3].iconCss = '';
+        let btnWindow: any = (document.getElementById('diagram-menu') as any).ej2_instances[0].items[4];
+        btnWindow.items[3].iconCss = '';
     }
 
     // public btnSelectionLayer(): void {

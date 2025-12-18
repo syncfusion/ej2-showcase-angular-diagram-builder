@@ -7,7 +7,7 @@ import { Button, CheckBox, ChangeEventArgs } from '@syncfusion/ej2-buttons';
 import { SelectorViewModel } from './selector';
 import { Dialog } from '@syncfusion/ej2-angular-popups';
 
-
+let deleteField;
 export class CustomProperties {
     public selectedItem: SelectorViewModel;
     public customPropertyDialog: Dialog;
@@ -46,18 +46,20 @@ export class CustomProperties {
         let addInfo1: { [key: string]: Object } = addInfo as { [key: string]: Object };
         let keys: string[] = Object.keys(addInfo1);
         for (let i: number = 0; i < keys.length; i++) {
-            let removeBtnElement: HTMLButtonElement = removeBtnElements[i + 1].children[0] as HTMLButtonElement;
-            let removeButton: Button = new Button({ iconCss: 'sf-icon-Delete', cssClass: keys[i] });
-            removeButton.appendTo(removeBtnElement);
-            removeBtnElement.onclick = this.showConfirmationDialog.bind(this);
+            if (addInfo1[keys[i]]) {
+                let removeBtnElement: HTMLButtonElement = removeBtnElements[i + 1].children[0] as HTMLButtonElement;
+                let removeButton: Button = new Button({ iconCss: 'sf-icon-Delete', cssClass: keys[i] });
+                removeButton.appendTo(removeBtnElement);
+                removeBtnElement.onclick = this.showConfirmationDialog.bind(this);
 
-            let checkboxTooltipElement: HTMLInputElement = removeCheckBoxElements[i + 1].children[0] as HTMLInputElement;
-            let checkboxTooltip: CheckBox = new CheckBox({ checked: Boolean((addInfo1[keys[i]] as { [key: string]: Object }).checked), cssClass: keys[i] });
-            checkboxTooltip.change = this.removeField.bind(this);
-            checkboxTooltip.appendTo(checkboxTooltipElement);
+                let checkboxTooltipElement: HTMLInputElement = removeCheckBoxElements[i + 1].children[0] as HTMLInputElement;
+                let checkboxTooltip: CheckBox = new CheckBox({ checked: Boolean((addInfo1[keys[i]] as { [key: string]: Object }).checked), cssClass: keys[i] });
+                checkboxTooltip.change = this.removeField.bind(this);
+                checkboxTooltip.appendTo(checkboxTooltipElement);
 
-            (propertyValueElements[i + 1].children[0] as HTMLInputElement).value = (addInfo1[keys[i]] as { [key: string]: Object }).value.toString();
-            (propertyValueElements[i + 1].children[0] as HTMLInputElement).onchange = this.valueChange.bind(this);
+                (propertyValueElements[i + 1].children[0] as HTMLInputElement).value = (addInfo1[keys[i]] as { [key: string]: Object }).value.toString();
+                (propertyValueElements[i + 1].children[0] as HTMLInputElement).onchange = this.valueChange.bind(this);
+            }
         }
         let propButton: HTMLButtonElement =
             document.getElementsByClassName('db-custom-prop-button')[1] as HTMLButtonElement;
@@ -98,7 +100,7 @@ export class CustomProperties {
 
     private removeField(args: ChangeEventArgs): void {
         let target: HTMLInputElement = args.event.target as HTMLInputElement;
-        let className: string = target.parentElement.parentElement.className.replace('e-checkbox-wrapper ', '').trim();
+        let className: string = target.parentElement.parentElement.className.trim().replace("e-checkbox-wrapper e-wrapper", "").trim();
         for (let i: number = 0; i < this.selectedItem.selectedDiagram.nodes.length; i++) {
             let node: Node = this.selectedItem.selectedDiagram.nodes[i] as Node;
             if (node.id !== 'textNode') {
@@ -114,12 +116,16 @@ export class CustomProperties {
         this.selectedItem.utilityMethods.updateLayout(this.selectedItem, true, imageField);
     }
 
+
     private showConfirmationDialog(args: MouseEvent): void {
         let target: HTMLElement = args.target as HTMLElement;
         if (target.tagName.toLowerCase() === 'span') {
             target = target.parentElement;
         }
-        this.deleteField = target.className.replace('btnRemoveProperty e-control e-btn ', '').replace(' e-icon-btn', '').trim();
+        this.deleteField = target.className.replace('btnRemoveProperty e-control e-btn e-lib', '').replace(' e-icon-btn', '').trim();
+        if (!deleteField || this.deleteField) {
+            deleteField = this.deleteField;
+        }
         let dialog: any = document.getElementById('deleteConfirmationDialog');
         dialog.ej2_instances[0].show();
     }
@@ -129,7 +135,7 @@ export class CustomProperties {
             let node: Node = this.selectedItem.selectedDiagram.nodes[i] as Node;
             if (node.id !== 'textNode') {
                 let nodeInfo: any = node.addInfo;
-                delete nodeInfo[this.deleteField];
+                delete nodeInfo[deleteField];
             }
         }
         let addInfo: any = this.selectedItem.selectedDiagram.selectedItems.nodes[0].addInfo;

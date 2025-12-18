@@ -8,13 +8,13 @@ export abstract class CommonKeyboardCommands {
     public static isOpen: boolean;
 
     public static newDiagram(): void {
-        let origin: string = window.location.origin;
-        if (!origin) {
-            origin = window.location.protocol + '//'
-                + window.location.hostname
-                + (window.location.port ? ':' + window.location.port : '');
-        }
-        window.open(origin + window.location.pathname);
+        const diagram = this.selectedItem.selectedDiagram;
+        document.getElementById('diagramName').innerHTML = 'Untitled Diagram';
+        let zoomCurrentValue = (document.getElementById("btnZoomIncrement") as any).ej2_instances[0];
+        zoomCurrentValue.content = '100%';
+        this.selectedItem.utilityMethods.resetZoomTo100(diagram);
+        let openTemplateDialog = (document.getElementById("openTemplateDialog") as any).ej2_instances[0];
+        openTemplateDialog.show();
     }
 
     public static openDiagram(): void {
@@ -49,6 +49,7 @@ export abstract class CommonKeyboardCommands {
             a.download = filename + '.json';
             document.body.appendChild(a);
             a.click();
+            a.remove();
         }
     }
 

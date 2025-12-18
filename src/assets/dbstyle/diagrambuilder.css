@@ -73,6 +73,8 @@ input, button, select, textarea {
 
 .db-diagram-name-container.db-edit-name #diagramEditable {
     display: block;
+    background: white;
+    color: #000000;
 }
 
 .db-diagram-name {
@@ -140,13 +142,14 @@ input, button, select, textarea {
     bottom: 0;
     width: 255px;
     left: 0px;
-    height: calc(100% - 112px);
+    height: calc(100% - 123px);
 }
 
 .main-content {
     margin: 0;
     left:255px;
-    height: calc(100% - 112px);
+    height: calc(100% - 123px);
+    bottom:0;
     position:absolute;
     width:calc(100% - 255px);
 }
@@ -640,6 +643,7 @@ input, button, select, textarea {
     float: right;
     color: #999999;
     font-size: 12px;
+    padding-left: 50px; /* Sets the distance between menu item and shortcut code*/
 }
 
 /* Menu Bar Customization - End */
@@ -2369,6 +2373,9 @@ input.e-input::selection,
 .db-html-font-normal {
     color: #515151;
     font-size: 12px;
+}
+span.e-input-group.e-control-wrapper.e-ddl.e-lib.e-keyboard {
+    height: auto;
 }
 /* Not Needed As of Now */
 
