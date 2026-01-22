@@ -43,7 +43,8 @@ SymbolPalette.Inject(BpmnDiagrams);
 @Component({
     selector: 'main-section',
     templateUrl: 'home.component.html',
-    encapsulation: ViewEncapsulation.None
+    encapsulation: ViewEncapsulation.None,
+    standalone: false
 })
 
 export class HomeComponent implements AfterViewInit {

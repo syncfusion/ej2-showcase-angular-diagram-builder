@@ -62,18 +62,18 @@
         "serve": {
           "builder": "@angular-devkit/build-angular:dev-server",
           "options": {
-            "browserTarget": "ej2-ng-diagram-builder:build"
+            "buildTarget": "ej2-ng-diagram-builder:build"
           },
           "configurations": {
             "production": {
-              "browserTarget": "ej2-ng-diagram-builder:build:production"
+              "buildTarget": "ej2-ng-diagram-builder:build:production"
             }
           }
         },
         "extract-i18n": {
           "builder": "@angular-devkit/build-angular:extract-i18n",
           "options": {
-            "browserTarget": "ej2-ng-diagram-builder:build"
+            "buildTarget": "ej2-ng-diagram-builder:build"
           }
         },
         "test": {
